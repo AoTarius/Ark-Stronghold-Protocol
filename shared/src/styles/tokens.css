@@ -1,0 +1,85 @@
+:root {
+  /* 两端共用的深色主题 */
+  --color-bg-page: #0e1317;
+  --color-bg-card: #171e23;
+  --color-bg-control: #141c21;
+  --color-bg-raised: #212b31;
+  --color-bg-hover: #29363d;
+  --color-bg-portrait: #26333d;
+  --color-bg-header: #12191eee;
+  --color-backdrop: #050909ac;
+
+  --color-text-primary: #edf3f5;
+  --color-text-secondary: #c8d5da;
+  --color-text-muted: #9fb2bc;
+
+  --color-border: #2e3b42;
+  --color-border-control: #42515a;
+  --color-border-hover: #579586;
+  --color-border-check: #738891;
+  --color-scrollbar: #49605f;
+
+  --color-primary: #62e1c0;
+  --color-on-primary: #092a24;
+  --color-primary-bg: #203c37;
+  --color-primary-border: #499c87;
+  --color-primary-pressed: #34554e;
+  --color-primary-subtle: #142929;
+
+  --color-danger: #ff847e;
+  --color-danger-bg: #402a2e;
+  --color-danger-border: #c36769;
+  --color-warning: #ffcf7e;
+  --color-on-warning: #332205;
+
+  /* 游戏内阶级徽章，截图 Display P3 采样转为 sRGB */
+  --color-tier-1: #a9a9a9;
+  --color-tier-2: #fefefe;
+  --color-tier-3: #31eeb4;
+  --color-tier-4: #32c0d9;
+  --color-tier-5: #fec005;
+  --color-tier-6: #fc8102;
+
+  --color-tier-1-border: #737374;
+  --color-tier-2-border: #b0b0b0;
+  --color-tier-3-border: #29a680;
+  --color-tier-4-border: #2d8796;
+  --color-tier-5-border: #a9810c;
+  --color-tier-6-border: #c06308;
+
+  --color-decoration: #61737d;
+  --color-grid: #8498aa06;
+  --color-wash: #234f490e;
+
+  --font-sans: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, monospace;
+  --font-size-micro: 11px;
+  --font-size-caption: 12px;
+  --font-size-small: 13px;
+  --font-size-body: 14px;
+  --font-size-reading: 15px;
+  --font-size-subtitle: 16px;
+  --font-size-heading: 18px;
+  --font-size-title-sm: 21px;
+  --font-size-title: 24px;
+  --font-size-page: 28px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --control-height: 38px;
+  --icon-size: 16px;
+  --opacity-disabled: .45;
+  --shadow-card: 0 8px 24px #0001;
+  --shadow-live: 0 0 8px color-mix(in srgb, var(--color-primary) 50%, transparent);
+}

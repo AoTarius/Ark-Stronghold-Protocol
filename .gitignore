@@ -1,0 +1,19 @@
+.DS_Store
+node_modules/
+dist/
+*.tsbuildinfo
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+.env.*
+!.env.example
+/data/*/*
+!/data/*/.gitkeep
+
+# Downloaded PRTS images
+/assets/*/*.png
+
+# Local lineup downloads, import reports and portable backups
+/output/

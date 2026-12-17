@@ -1,0 +1,19 @@
+{
+  "name": "ark-stronghold-protocol",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "admin",
+    "shared"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w frontend",
+    "dev:admin": "npm run dev -w admin",
+    "build": "npm run check:styles && npm run build --workspaces --if-present",
+    "start": "npm run build && uv run --directory backend uvicorn app.main:app --host 127.0.0.1 --port 8000",
+    "check:styles": "node scripts/check-styles.mjs",
+    "builds:export": "uv run --project backend python backend/builds.py export",
+    "builds:check": "uv run --project backend python backend/builds.py check",
+    "builds:import": "uv run --project backend python backend/builds.py import"
+  }
+}

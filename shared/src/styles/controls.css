@@ -1,0 +1,43 @@
+button, input, textarea, select { font: inherit; color: inherit; min-width: 0 }
+input::placeholder, textarea::placeholder { color: var(--color-text-muted); opacity: 1 }
+button, select, summary { cursor: pointer }
+button:disabled, select:disabled, textarea:disabled, input:disabled {
+  cursor: not-allowed;
+  opacity: var(--opacity-disabled);
+}
+button:where(:enabled):hover, a:hover { color: var(--color-primary) }
+button.primary {
+  background: var(--color-primary);
+  border: 1px solid var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: 600;
+}
+button.primary:enabled:hover { border-color: var(--color-text-primary) }
+
+select, textarea, input:where(:not([type=checkbox], [type=radio])) {
+  background-color: var(--color-bg-control);
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+}
+:where(select, textarea, input):enabled:hover { border-color: var(--color-border-hover) }
+:where(select, textarea, input):focus { border-color: var(--color-primary) }
+option { background: var(--color-bg-card); color: var(--color-text-primary) }
+
+/* 单选框保留系统菜单和键盘行为，箭头随文字颜色变化。 */
+select:where(:not([multiple], [size])) {
+  -webkit-appearance: none;
+  appearance: none;
+  height: var(--control-height);
+  padding-right: var(--space-8);
+  background-image:
+    linear-gradient(45deg, transparent 38%, currentColor 39% 61%, transparent 62%),
+    linear-gradient(-45deg, transparent 38%, currentColor 39% 61%, transparent 62%);
+  background-position: right 16px center, right 11px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+@media (forced-colors: active) {
+  select:where(:not([multiple], [size])) { appearance: auto; background-image: none }
+}

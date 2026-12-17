@@ -1,0 +1,13 @@
+:root {
+  color-scheme: dark;
+  background: var(--color-bg-page);
+  color: var(--color-text-primary);
+  font: var(--font-size-body)/1.5 var(--font-sans);
+  accent-color: var(--color-primary);
+}
+
+*, *::before, *::after { box-sizing: border-box }
+body { margin: 0 }
+:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px }
+dialog::backdrop { background: var(--color-backdrop) }
+.lucide { width: var(--icon-size); height: var(--icon-size); flex-shrink: 0 }
