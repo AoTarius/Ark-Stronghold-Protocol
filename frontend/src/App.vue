@@ -3,13 +3,14 @@ import OperatorBook from './OperatorBook.vue'
 import BuildDetail from './BuildDetail.vue'
 import {computed, nextTick, onUnmounted, onMounted, reactive, ref, watch} from 'vue'
 import {api, type Item} from '@ark/shared'
-import {Ban, RotateCcw, CircleHelp, Settings2, X, ThumbsUp, ThumbsDown, Search, Crosshair, Users, ArrowUpRight, Check, ChevronRight, SlidersHorizontal, BookOpen} from 'lucide-vue-next'
+import {Ban, RotateCcw, CircleHelp, Settings2, X, ThumbsUp, ThumbsDown, Search, Crosshair, Users, ArrowUpRight, Check, ChevronDown, ChevronRight, SlidersHorizontal, BookOpen} from 'lucide-vue-next'
 import './style.css'
 
+type Pact = Item & {count?:number}
 interface Build {
-  id:number;name:string;description:string;notes:string;source_url:string;source_platform:string
-  recommended_covenants:(Item & {is_banned:boolean})[]
-  required_covenants:Item[]; required_operators:Item[]; assist_operators:Item[]; recommended_strategies:Item[]
+  id:number;name:string;updated_at:string;description:string;notes:string;source_url:string;source_platform:string
+  recommended_covenants:(Pact & {is_banned:boolean})[]
+  required_covenants:Pact[]; required_operators:Item[]; assist_operators:Item[]; recommended_strategies:Item[]
 }
 interface Result {groups:{covenant:Item;operators:Item[]}[]; banned_count:number;builds:Build[]}
 const covenants=ref<Item[]>([]), strategies=ref<Item[]>([])
@@ -47,10 +48,13 @@ function leaveOperator(path: string) {
   }
 }
 const list = ref<HTMLElement>()
-const controls = ref<HTMLElement>()
+const showBans = ref(false)
+const expanded = ref(false)
+const sort = ref('recommended')
+const buildSearch = ref('')
 const pageTitle = document.title
 function savePlanner(id?: number) {
-  const planner = { id, y: window.scrollY, list: list.value?.scrollTop, controls: controls.value?.scrollTop,
+  const planner = { id, y: window.scrollY, showBans: showBans.value, expanded: expanded.value, sort: sort.value, buildSearch: buildSearch.value,
     bans: bans.value, prefs, tab: tab.value, mode: mode.value, search: search.value }
   plannerState = JSON.parse(JSON.stringify(planner))
   history.replaceState({planner:plannerState}, '')
@@ -90,12 +94,14 @@ async function navigate() {
     tab.value = saved.tab
     mode.value = saved.mode
     search.value = saved.search
+    buildSearch.value = saved.buildSearch ?? ''
+    showBans.value = saved.showBans ?? false
+    expanded.value = saved.expanded ?? false
+    sort.value = saved.sort ?? "recommended"
   }
   if (!ready.value) await load()
   await nextTick()
   if (!plannerVisible.value) return
-  if (list.value) list.value.scrollTop = saved?.list ?? 0
-  if (controls.value) controls.value.scrollTop = saved?.controls ?? 0
   window.scrollTo(0, saved?.y ?? 0)
   list.value?.querySelector<HTMLElement>(`a[href="/builds/${saved?.id}"]`)?.focus({preventScroll:true})
 }
@@ -107,6 +113,19 @@ function returnToList() {
   }
 }
 const result=ref<Result>({groups:[],banned_count:0,builds:[]})
+const sortedBuilds=computed(()=>{
+  const query = buildSearch.value.trim().toLowerCase()
+  const builds = query ? result.value.builds.filter(b=>b.name.toLowerCase().includes(query)) : result.value.builds
+  if(sort.value==='updated') return [...builds].sort((a,b)=>b.updated_at.localeCompare(a.updated_at))
+  if(sort.value==='name') return [...builds].sort((a,b)=>a.name.localeCompare(b.name,'zh-CN'))
+  return builds
+})
+function preferenceNames(value:'yes'|'no') {
+  return [...core.value.filter(c=>prefs.covenants[value].includes(c.id)),
+          ...strategies.value.filter(c=>prefs.strategies[value].includes(c.id))].map(x=>x.name).join('、')
+}
+const liked=computed(()=>preferenceNames('yes'))
+const disliked=computed(()=>preferenceNames('no'))
 const groups=computed(()=>[
   {label:'核心盟约',items:core.value.filter(x=>x.is_bannable)},
   {label:'附加盟约',items:covenants.value.filter(x=>x.type==='secondary'&&x.is_bannable)}
@@ -127,7 +146,7 @@ function prefer(id:number){
 }
 function reset(){
   for(const list of Object.values(payload.value))list.length=0
-  mode.value='yes';tab.value='covenants';search.value=''
+  mode.value='yes';tab.value='covenants';search.value='';buildSearch.value='';sort.value='recommended'
 }
 let revision=0
 async function update(){
@@ -177,25 +196,56 @@ const adminUrl = import.meta.env.DEV ? 'http://localhost:5174/admin/' : '/admin/
 <BuildDetail v-if="detailId" :key="detailId" :id="detailId" :bans="bans" :from-book="historyFromBook" @back="returnToList" />
 <OperatorBook v-if="visitedBook" v-show="bookPath" :path="bookPath" :restricted="restricted"
   @visit="visitBook" @back="leaveOperator" />
-<main v-show="plannerVisible" class="wrap">
-  <section ref="controls" class="controls">
+<main v-show="plannerVisible" class="wrap planner">
+  <section class="controls">
     <article>
-      <div class="heading"><h2><Ban/>当局 Ban 位</h2><span class="badge">{{bans.length}}</span>
+      <div class="heading ban-heading">
+        <h2><Ban/>当局 Ban 位</h2><span class="badge">{{bans.length}}</span>
+        <button class="ban-toggle" aria-controls="ban-options" :aria-expanded="showBans" @click="showBans=!showBans">
+          {{showBans?'收起':'选择'}}<ChevronDown/>
+        </button>
         <button class="reset" @click="reset"><RotateCcw/>重置全部</button>
       </div>
-      <div v-for="(g,i) in groups" :key="g.label" class="block">
-        <h3>{{g.label}} <span class="rule"></span></h3>
-        <div :class="['grid',i?'secondary':'']">
-          <button v-for="c in g.items" :key="c.id" :aria-pressed="bans.includes(c.id)" @click="ban(c.id)" :class="{banned:bans.includes(c.id)}">
-            <img :src="'/assets/'+c.icon_path" alt="">{{c.name}}<Ban v-if="bans.includes(c.id)" class="corner"/>
-          </button>
+      <div id="ban-options" :class="{open:showBans}">
+        <div v-for="(g,i) in groups" :key="g.label" class="block">
+          <h3>{{g.label}} <span class="rule"></span></h3>
+          <div :class="['grid',i?'secondary':'']">
+            <button v-for="c in g.items" :key="c.id" :aria-pressed="bans.includes(c.id)" @click="ban(c.id)" :class="{banned:bans.includes(c.id)}">
+              <img :src="'/assets/'+c.icon_path" alt="">{{c.name}}<Ban v-if="bans.includes(c.id)" class="corner"/>
+            </button>
+          </div>
         </div>
       </div>
     </article>
-    <article>
-      <div class="heading"><h2><SlidersHorizontal/>玩法偏好</h2>
-        <span class="hint">仅影响推荐顺序</span>
+    <article class="banned-list">
+      <div class="heading"><h2><Users/>被禁干员</h2><span class="badge">{{result.banned_count}}</span></div>
+      <div class="ban-content">
+        <div v-if="!result.groups.length" class="none"><Users/>暂未禁用任何干员</div>
+        <div v-for="g in result.groups" class="group" :key="g.covenant.id">
+          <div><img :src="'/assets/'+g.covenant.icon_path" alt="">{{g.covenant.name}}</div>
+          <div><small v-if="!g.operators.length">暂无被禁干员</small>
+            <figure v-for="o in g.operators" :key="o.id" :title="o.name">
+              <img :src="'/assets/'+o.icon_path" alt="">
+              <figcaption>{{o.name}}</figcaption>
+            </figure>
+          </div>
+        </div>
       </div>
+    </article>
+  </section>
+  <article class="preferences">
+    <h2>
+      <button class="pref-toggle" :aria-expanded="expanded" aria-controls="preference-options" @click="expanded=!expanded">
+        <SlidersHorizontal/>玩法偏好
+        <span class="pref-summary">
+          <span v-if="liked" :title="liked"><ThumbsUp/>{{liked}}</span>
+          <span v-if="disliked" :title="disliked"><ThumbsDown/>{{disliked}}</span>
+          <span v-if="!liked&&!disliked">仅影响推荐顺序</span>
+        </span>
+        <ChevronDown class="chevron"/>
+      </button>
+    </h2>
+    <div id="preference-options" v-show="expanded">
       <div class="prefbar">
         <div class="tabs"><button :class="{active:tab==='covenants'}" @click="tab='covenants'">核心盟约</button><button :class="{active:tab==='strategies'}" @click="tab='strategies'">策略</button></div>
         <div class="modes"><button :class="{yes:mode==='yes'}" @click="mode='yes'"><ThumbsUp/>想玩</button><button :class="{no:mode==='no'}" @click="mode='no'"><ThumbsDown/>不想玩</button></div>
@@ -210,22 +260,20 @@ const adminUrl = import.meta.env.DEV ? 'http://localhost:5174/admin/' : '/admin/
       </div>
       <p v-if="!options.length&&ready">没有匹配的策略</p>
       <div v-if="prefs.strategies.yes.length + prefs.strategies.no.length && tab==='covenants'" class="hint">已设置 {{prefs.strategies.yes.length + prefs.strategies.no.length}} 项策略偏好</div>
-    </article>
-    <article class="banned-list">
-      <div class="heading"><h2><Users/>被禁干员</h2><span class="badge">{{result.banned_count}}</span></div>
-      <div v-if="!result.groups.length" class="none"><Users/>暂未禁用任何干员</div>
-      <div v-for="g in result.groups" class="group" :key="g.covenant.id">
-        <div><img :src="'/assets/'+g.covenant.icon_path" alt="">{{g.covenant.name}}</div>
-        <div><small v-if="!g.operators.length">暂无被禁干员</small>
-          <figure v-for="o in g.operators" :key="o.id"><img :src="'/assets/'+o.icon_path" :title="o.name" :alt="o.name"><figcaption>{{o.name}}</figcaption></figure>
-        </div>
-      </div>
-    </article>
-  </section>
-  <section class="results">
-    <article class="matches" aria-live="polite" :aria-busy="busy">
-      <div class="heading"><h2><Crosshair/>推荐玩法</h2><span class="badge">{{result.builds.length}}</span>
+    </div>
+  </article>
+  <section class="matches" :aria-busy="busy">
+      <div class="heading"><h2><Crosshair/>推荐玩法</h2><span class="badge" aria-live="polite">{{sortedBuilds.length}}</span>
+        <label class="search build-search">
+          <Search aria-hidden="true"/>
+          <input type="search" v-model="buildSearch" placeholder="搜索玩法名称" aria-label="搜索玩法名称" @keydown.esc="buildSearch=''">
+        </label>
         <span class="live" v-if="ready&&!error"><i></i>{{busy?'更新中':'实时匹配'}}</span>
+        <select v-model="sort" aria-label="玩法排序">
+          <option value="recommended">推荐顺序</option>
+          <option value="updated">最近更新</option>
+          <option value="name">名称排序</option>
+        </select>
       </div>
       <div v-if="error" class="empty"><p>{{error}}</p><button @click="load">重试</button></div>
       <div v-else-if="!ready" class="empty">正在加载…</div>
@@ -244,34 +292,64 @@ const adminUrl = import.meta.env.DEV ? 'http://localhost:5174/admin/' : '/admin/
         <h2>未找到合适玩法</h2>
         <p>可以尝试调整 Ban 位，或稍后再来查看</p>
       </div>
-      <div v-else ref="list" class="build-list" role="region" aria-label="推荐玩法列表" tabindex="0">
-        <div v-for="b in result.builds" :key="b.id" class="build">
-          <a class="build-toggle" :href="'/builds/'+b.id" @click="openBuild($event,b.id)">
-            <strong>{{b.name}}</strong><span>查看详情<ChevronRight/></span>
+      <div v-else-if="!sortedBuilds.length" class="empty">
+        <h2>当前 Ban 位下没有匹配的玩法</h2>
+        <button @click="buildSearch=''">清空搜索</button>
+      </div>
+      <div v-else ref="list" class="build-list" role="region" aria-label="推荐玩法列表">
+        <article v-for="b in sortedBuilds" :key="b.id" class="build">
+          <a class="build-toggle" :href="'/builds/'+b.id" :aria-label="b.name+' 查看详情'" @click="openBuild($event,b.id)">
+            <div class="build-heading">
+              <strong>{{b.name}}</strong><span>查看详情<ChevronRight/></span>
+            </div>
+            <div class="items" v-if="b.required_covenants.length">
+              <small>必需盟约</small>
+              <span v-for="c in b.required_covenants" :key="c.id">
+                <img :src="'/assets/'+c.icon_path" alt="">{{c.name}}<b v-if="c.count">×{{c.count}}</b>
+              </span>
+            </div>
+            <div v-if="b.required_operators.length || b.assist_operators?.length" class="items lineup-row">
+              <small>{{ b.assist_operators?.length ? '阵容干员' : '核心干员' }}</small>
+              <div class="units">
+                <template v-for="(units,label) in {'核心干员':b.required_operators,'外援干员':b.assist_operators}" :key="label">
+                  <span v-for="op in units" :key="op.id" :title="label+' · '+op.name">
+                    <img class="tier-avatar" :src="'/assets/'+op.icon_path" :data-tier="op.tier" alt="" loading="lazy">
+                    <span v-if="label==='外援干员'" class="assist-tag">外援</span>
+                    <span class="unit-name">{{op.name}}</span>
+                  </span>
+                </template>
+              </div>
+            </div>
+            <div v-if="b.recommended_strategies.length" class="items">
+              <small>推荐策略</small>
+              <span v-for="st in b.recommended_strategies.slice(0,3)" :key="st.id" :title="st.command_name">
+                <img :src="'/assets/'+st.icon_path" alt="">{{st.name}}
+              </span>
+              <span v-if="b.recommended_strategies.length>3" class="more-strategies"
+                    :title="b.recommended_strategies.slice(3).map(st=>st.name).join('、')">
+                +{{b.recommended_strategies.length-3}}
+              </span>
+            </div>
           </a>
-          <div v-for="(items,key) in {'必需盟约':b.required_covenants,'核心干员':b.required_operators,'外援干员':b.assist_operators ?? [],'推荐策略':b.recommended_strategies}" :key="key">
-            <div v-if="items.length" class="items"><small>{{key}}</small><span v-for="i in items" :key="i.id"><img :src="'/assets/'+i.icon_path" alt="">{{i.name}}</span></div>
-          </div>
-          <a v-if="b.source_url" :href="b.source_url" target="_blank" rel="noopener noreferrer">{{b.source_platform||'查看攻略'}}<ArrowUpRight/></a>
-          <div v-if="b.recommended_covenants.length" class="support">
-            <div class="items">
+          <footer v-if="b.recommended_covenants.length || b.source_url" class="support">
+            <div v-if="b.recommended_covenants.length" class="items">
               <small>推荐盟约</small>
               <span v-for="c in b.recommended_covenants" :key="c.id" :class="{unavailable:c.is_banned}">
                 <img :src="'/assets/'+c.icon_path" alt="">{{c.name}}
+                <b v-if="c.count">×{{c.count}}</b>
                 <template v-if="c.is_banned"><Ban/>已禁用</template>
               </span>
             </div>
+            <a v-if="b.source_url" :href="b.source_url" target="_blank" rel="noopener noreferrer">{{b.source_platform||'查看攻略'}}<ArrowUpRight/></a>
             <p v-if="b.recommended_covenants.some(c=>c.is_banned)">推荐盟约被 Ban，仍可游玩，但可能影响体验。</p>
-          </div>
-
-        </div>
+          </footer>
+        </article>
       </div>
-    </article>
   </section>
 </main>
 <dialog ref="help"><div class="heading"><h2>使用说明</h2><button class="reset" aria-label="关闭" @click="help?.close()"><X/></button></div>
-  <h3>1　选择当局 Ban 位</h3><p>点击盟约进行禁用，再次点击可取消。干员的核心盟约全部被禁时才会出局，没有核心盟约时则看全部附加盟约。被禁干员会在所属的每个已禁盟约下按等阶从高到低展示，总人数只计一次。</p>
-  <h3>2　标记玩法偏好</h3><p>先选「想玩」或「不想玩」，再点击核心盟约或策略。再次点击同一选项即可取消。偏好只调整顺序。</p>
+  <h3>1　选择当局 Ban 位</h3><p>手机上先点「选择」展开列表。点击盟约进行禁用，再次点击可取消。干员的核心盟约全部被禁时才会出局，没有核心盟约时则看全部附加盟约。被禁干员会在所属的每个已禁盟约下按等阶从高到低展示，总人数只计一次。</p>
+  <h3>2　标记玩法偏好</h3><p>展开「玩法偏好」，先选「想玩」或「不想玩」，再点击核心盟约或策略。再次点击同一选项即可取消。偏好只调整顺序。</p>
   <h3>3　查看推荐</h3><p>系统自动排除缺少必需盟约或干员的玩法。推荐盟约被 Ban 时，玩法仍会显示，卡片下方会标出受影响的盟约。点击玩法卡片进入详情，按回合查看阵容变化和运营说明。返回列表会保留当局选择。</p>
   <h3>4　干员图鉴</h3><p>在顶部切换到图鉴，按职业、等阶和盟约查找干员。点击卡片可对照普通和精锐特质，查看盟约效果和关联玩法。外援单独列出，不参与当前 Ban 判定。</p>
 </dialog>

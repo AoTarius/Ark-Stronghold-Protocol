@@ -2,6 +2,7 @@ export interface Item {
   id: number
   name: string
   icon_path: string
+  tier?: number
   type?: string
   is_bannable?: number
   command_name?: string

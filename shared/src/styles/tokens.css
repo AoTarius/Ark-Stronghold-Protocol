@@ -77,6 +77,8 @@
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
+  --avatar-tier-border-width: 2px;
+  --avatar-tier-radius: var(--radius-sm);
   --control-height: 38px;
   --icon-size: 16px;
   --opacity-disabled: .45;

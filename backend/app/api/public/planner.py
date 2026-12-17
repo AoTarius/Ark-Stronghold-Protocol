@@ -50,7 +50,7 @@ def analyze(db, s):
             raise HTTPException(422, "偏好冲突或选项已更新，请刷新页面")
 
     operators = {r["id"]: dict(r) for r in db.execute(
-        "SELECT id,name,icon_path FROM operators WHERE is_enabled ORDER BY tier DESC,id")}
+        "SELECT id,name,icon_path,tier FROM operators WHERE is_enabled ORDER BY tier DESC,id")}
     memberships = {i: set() for i in operators}
     for op, c in db.execute("SELECT operator_id,covenant_id FROM operator_covenants"):
         if op in operators and c in cov:
@@ -73,7 +73,7 @@ def analyze(db, s):
     for row in db.execute("""
         SELECT id, name, required_covenants, required_operators, recommended_strategies,
                description, notes, source_platform, source_url, is_enabled, created_at,
-               updated_at, recommended_covenants, assist_operators FROM builds WHERE is_enabled
+               updated_at, recommended_covenants, assist_operators, covenant_targets FROM builds WHERE is_enabled
     """):
         cs, ops, st = [json.loads(row[k]) for k in
                        ("required_covenants", "required_operators", "recommended_strategies")]
@@ -82,12 +82,14 @@ def analyze(db, s):
         score = (len(set(cs) & s.preferred_covenants) - len(set(cs) & s.disliked_covenants)
                  + len(set(st) & s.preferred_strategies) - len(set(st) & s.disliked_strategies))
         # 辅助盟约只提供体验提示，不参与淘汰或偏好计分。
+        fields = dict(row)
+        targets = {t["covenant_id"]: t["count"] for t in json.loads(fields.pop("covenant_targets"))}
         recommended = [
-            {**cov[i], "is_banned": i in bans}
+            {**cov[i], "is_banned": i in bans, "count": targets.get(i)}
             for i in json.loads(row["recommended_covenants"]) if i in cov
         ]
-        results.append({**dict(row), "score": score,
-                        "required_covenants": [cov[i] for i in cs],
+        results.append({**fields, "score": score,
+                        "required_covenants": [dict(cov[i], count=targets.get(i)) for i in cs],
                         "assist_operators": [assists[i] for i in json.loads(row["assist_operators"]) if i in assists],
                         "recommended_covenants": recommended,
                         "required_operators": [operators[i] for i in ops],

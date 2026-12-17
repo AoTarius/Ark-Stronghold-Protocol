@@ -250,7 +250,7 @@ Ark-Stronghold-Protocol/
 
 ### v6 全量干员图鉴与外援
 
-首次建库或升级至 v6 前，请先[采集全量名单及头像](./crawler/README.md#外援候选资料)。两种建库路径都会读取 `data/processed/assist_operators.json`。后续重新采集不会自动更新正式数据库。
+首次建库或升级至 v6 前，请先[采集全量名单及头像](./crawler/README.md#外援候选资料)。两种建库路径都会读取 `data/processed/assist_operators.json`。后续重新采集不会自动更新正式数据库。已有库通过 `backend/sync_operators.py` 预览，添加 `--apply` 参数备份并追加新干员。管理端「维护手册」的操作步骤集中维护在 `admin/src/maintenance.ts`，命令和赛季变更时需同步更新。
 
 | 表或视图 | 用途 |
 |---|---|

@@ -255,7 +255,8 @@ watch(builds,()=>{selected.value=selection.value.map(b=>b.id)})
           <td v-for="c in columns" :key="c.key">
             <div class="icons" :class="c.key">
               <template v-for="id in b[c.field].slice(0,4)" :key="id">
-                <img v-if="catalog[c.key].has(id)" :src="'/assets/'+catalog[c.key].get(id)?.icon_path"
+                <img v-if="catalog[c.key].has(id)" class="tier-avatar"
+                  :data-tier="c.key==='operators'?catalog.operators.get(id)?.tier:undefined" :src="'/assets/'+catalog[c.key].get(id)?.icon_path"
                   :alt="catalog[c.key].get(id)?.name" :title="catalog[c.key].get(id)?.name">
                 <span v-else class="warn" title="已失效">!</span>
               </template>
@@ -345,7 +346,9 @@ tr.off td:not(:first-child,:last-child) { opacity:.63 }
 .title button { border:0; padding:0; background:none; white-space:normal; text-align:left; font-weight:600; overflow-wrap:anywhere; font-size:var(--font-size-body); line-height:1.5; justify-content:start }
 .title span { display:block; font-size:var(--font-size-micro); margin-top:3px; color:var(--color-text-muted) }
 .icons { gap:3px }
-.icons img { width:29px; height:29px; border-radius:var(--radius-sm); background:var(--color-bg-portrait) }
+.icons.operators { gap:calc(var(--avatar-tier-border-width) * 2 + 2px) }
+.icons img { width:29px; height:29px }
+.icons img:not([data-tier]) { border-radius:var(--radius-sm); background:var(--color-bg-portrait) }
 .icons.covenants img { width:24px; height:24px; background:transparent }
 .icons.assist_operators img { border:1px solid var(--color-warning) }
 .icons small { color:var(--color-text-secondary) }

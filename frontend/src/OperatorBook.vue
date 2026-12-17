@@ -202,7 +202,7 @@ onUnmounted(()=>window.removeEventListener('focus',load))
             :class="{limited:limited(o)}" @click="visit($event,base+'/'+o.id)">
             <div class="portrait">
               <img :src="'/assets/'+o.icon_path" loading="lazy" alt="">
-              <b v-if="o.tier">{{roman[o.tier]}}</b>
+              <b v-if="o.tier" class="tier-badge" :data-tier="o.tier" :aria-label="o.tier+'阶'">{{roman[o.tier]}}</b>
             </div>
             <div class="info">
               <div class="line"><strong>{{o.name}}</strong><em>{{o.profession}}</em></div>
@@ -270,9 +270,8 @@ h3 { margin:18px 0 10px }
 .roster.assists { grid-template-columns:repeat(auto-fill,minmax(min(100%,225px),1fr)) }
 .card { display:grid; grid-template-columns:78px minmax(0,1fr); grid-template-rows:auto 1fr; align-items:start; gap:13px; color:inherit }
 .card:hover,.card:focus-visible { background:var(--color-bg-hover); border-color:var(--color-border-hover) }
-.portrait { position:relative; border-radius:var(--radius-sm); background:var(--color-bg-portrait); overflow:hidden }
+.portrait { position:relative; border-radius:var(--avatar-tier-radius); background:var(--color-bg-portrait); overflow:hidden }
 .portrait img { display:block; width:100%; aspect-ratio:1 }
-.portrait b { position:absolute; left:0; bottom:0; min-width:26px; text-align:center; border-radius:0 var(--radius-xs) 0 0; color:var(--color-primary); background:var(--color-primary-subtle); font:600 var(--font-size-small)/1.6 serif }
 .line strong { font-size:var(--font-size-subtitle) }
 .info { align-self:center }
 em { font-size:var(--font-size-caption); font-style:normal; margin-left:auto; color:var(--color-text-muted); white-space:nowrap }

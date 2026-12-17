@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, Layers, Shield, Swo
 import { api, type Item } from '@ark/shared'
 
 type Covenant = Item & { count: number | null }
-type Unit = Item & { tier?: number; is_core?: boolean }
+type Unit = Item & { is_core?: boolean }
 type Stage = {
   name: string; start_round: number | null; end_round: number | null
   recommended_level: number | null; description: string
@@ -102,7 +102,7 @@ onUnmounted(() => { active = false })
               </div>
               <div v-if="lineup.length" class="lineup">
                 <div v-for="op in lineup" :key="op.key" class="unit" :class="{core:op.is_core,assist:op.assist}">
-                  <div class="portrait">
+                  <div class="portrait tier-avatar" :data-tier="op.tier">
                     <img :src="'/assets/'+op.icon_path" alt="">
                     <b v-if="op.is_core || op.assist">{{ op.assist ? '外援' : '核心' }}</b>
                   </div>
@@ -142,7 +142,7 @@ onUnmounted(() => { active = false })
                 <h3>{{ label }}<span class="rule"></span></h3>
                 <div class="people">
                   <span v-for="op in items" :key="op.id" :title="op.command_name || op.name">
-                    <img :src="'/assets/'+op.icon_path" alt="">{{ op.name }}
+                    <img class="tier-avatar" :src="'/assets/'+op.icon_path" :data-tier="op.tier" alt="">{{ op.name }}
                   </span>
                 </div>
               </template>
@@ -188,9 +188,9 @@ article { min-width:0 }
 .no-lineup { margin-top:18px; padding:30px var(--space-3); border-top:1px solid var(--color-border); color:var(--color-text-muted); text-align:center; font-size:var(--font-size-body) }
 .lineup { display:grid; grid-template-columns:repeat(auto-fill,minmax(76px,1fr)); gap:14px 9px; margin:var(--space-5) 0 var(--space-1) }
 .unit { font-size:var(--font-size-caption); text-align:center; color:var(--color-text-primary) }
-.portrait { position:relative; margin-bottom:6px; border-radius:var(--radius-md); border:1px solid var(--color-border-control); overflow:hidden; background:var(--color-bg-portrait) }
+.portrait { position:relative; margin-bottom:6px; overflow:hidden }
+.portrait:not([data-tier]) { border-radius:var(--radius-md); border:1px solid var(--color-border-control); background:var(--color-bg-portrait) }
 .portrait img { width:100%; aspect-ratio:1; display:block }
-.core .portrait { border-color:var(--color-primary) }
 .assist .portrait { border-color:var(--color-warning) }
 .portrait b { position:absolute; left:0; bottom:0; font-size:var(--font-size-micro); padding:1px 5px; border-radius:0 var(--radius-xs) 0 0; background:var(--color-primary); color:var(--color-on-primary) }
 .assist b { background:var(--color-warning); color:var(--color-on-warning) }
@@ -205,7 +205,8 @@ p { font-size:var(--font-size-reading); line-height:1.9; color:var(--color-text-
 .blocked img { filter:grayscale(1) }
 .people { gap:10px var(--space-4) }
 .people span,summary { font-size:var(--font-size-small); gap:6px }
-.people img,summary img { width:34px; height:34px; border-radius:var(--radius-sm) }
+.people img,summary img { width:34px; height:34px }
+.people img:not([data-tier]),summary img { border-radius:var(--radius-sm) }
 details { border-bottom:1px solid var(--color-border); padding:10px 0 }
 details:first-of-type { margin-top:var(--space-2) }
 details:last-child { border:0; padding-bottom:0 }

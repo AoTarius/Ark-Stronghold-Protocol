@@ -30,6 +30,21 @@ class PlannerTest(unittest.TestCase):
     def query(self, bans=(), **prefs):
         return analyze(self.db, Selection(banned_covenants=bans, **prefs))
 
+    def test_recommended_operator_tier(self):
+        build = next(b for b in self.query()["builds"] if b["id"] == 1)
+        self.assertEqual(build["required_operators"][0]["tier"], 2)
+        self.assertNotIn("tier", build["recommended_strategies"][0])
+
+    def test_recommendation_targets(self):
+        save("builds", Edit(id=1, values={
+            "required_covenants": [1], "recommended_covenants": [3, 4],
+            "covenant_targets": [{"covenant_id": 1, "count": 3}, {"covenant_id": 3, "count": 2}]
+        }), None, self.db)
+        item = self.query()["builds"][0]
+        self.assertEqual(item["required_covenants"][0]["count"], 3)
+        self.assertEqual([c["count"] for c in item["recommended_covenants"]], [2, None])
+        self.assertNotIn("covenant_targets", item)
+
     def test_bans(self):
         self.assertEqual(self.query([3])["banned_count"], 0)
         self.assertEqual(self.query([1])["banned_count"], 1)

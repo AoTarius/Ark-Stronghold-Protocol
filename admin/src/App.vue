@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { ref,computed,onMounted,watch } from 'vue'
+import { ref,computed,onMounted,onUnmounted,watch } from 'vue'
 import {api} from '@ark/shared'
-import {Plus, ArrowLeft, LogOut, X, Pencil, Search, Layers} from 'lucide-vue-next'
+import {Plus, ArrowLeft, LogOut, X, Pencil, Search, Layers, BookOpen, LayoutList} from 'lucide-vue-next'
 import AssistPicker from './AssistPicker.vue'
 import BuildManager from './BuildManager.vue'
+import MaintenanceGuide from './MaintenanceGuide.vue'
 import BuildGuide from './BuildGuide.vue'
 import OptionPicker from './OptionPicker.vue'
 import './style.css'
@@ -101,10 +102,25 @@ function diff(change:Row){
   return fields[k]+'　'+show(before[k])+' → '+show(after[k])
  })
 }
+const manual = ref(location.hash === '#manual')
+function syncTab() {
+  manual.value = location.hash === '#manual'
+  window.scrollTo(0, 0)
+}
+onMounted(()=>window.addEventListener('hashchange', syncTab))
+onUnmounted(()=>window.removeEventListener('hashchange', syncTab))
 const playerUrl = import.meta.env.DEV ? 'http://localhost:5173/' : '/'
 </script>
 <template>
-<header><b><Layers/>卫戍协议 · 管理端</b><a :href="playerUrl"><ArrowLeft/>玩家端</a><button v-if="db" @click="logout"><LogOut/>退出</button></header>
+<header>
+  <b><Layers/>卫戍协议 · 管理端</b>
+  <nav v-if="db" class="main-tabs" aria-label="管理端主导航">
+    <a href="#manage" :aria-current="!manual?'page':undefined"><LayoutList/>玩法管理</a>
+    <a href="#manual" :aria-current="manual?'page':undefined"><BookOpen/>维护手册</a>
+  </nav>
+  <a :href="playerUrl"><ArrowLeft/>玩家端</a>
+  <button v-if="db" @click="logout"><LogOut/>退出</button>
+</header>
 <main v-if="!db" class="auth">
  <h2>{{first?'设置首位管理员':'管理员登录'}}</h2>
  <form v-if="checked" @submit.prevent="login">
@@ -113,8 +129,11 @@ const playerUrl = import.meta.env.DEV ? 'http://localhost:5173/' : '/'
  <button class="primary" :disabled="busy">{{first?'创建账户并登录':'登录'}}</button>
  </form><p class="error">{{error}}</p>
 </main>
-<main v-else :class="{wide:page==='builds'}">
-<nav><button v-for="(label,k) in labels" :key="k" :class="{primary:page===k}" @click="page=k;query='';notice='';error=''">{{label}} · {{k==='draft'?db.changes.length:db[k].length}}</button></nav>
+<template v-else>
+<main v-show="manual"><MaintenanceGuide/></main>
+<main v-show="!manual" :class="{wide:page==='builds'}">
+<nav aria-label="管理功能"><button v-for="(label,k) in labels" :key="k" :aria-current="page===k?'page':undefined" :class="{primary:page===k}" @click="page=k;query='';notice='';error=''">{{label}} · {{k==='draft'?db.changes.length:db[k].length}}</button>
+</nav>
 <p role="status" :class="{error}">{{error||notice}}</p>
 <BuildManager v-if="page==='builds'" :db="db" :busy="busy" :player-url="playerUrl"
   @edit="row=>openForm('builds',row)" @status="changeStatus" @imported="imported" />
@@ -122,7 +141,7 @@ const playerUrl = import.meta.env.DEV ? 'http://localhost:5173/' : '/'
 <section><h2>{{labels[page]}}管理</h2><label class="search"><Search/><input v-model.trim="query" placeholder="按名称搜索"></label><button class="primary" @click="openForm(page)"><Plus/>新增{{labels[page]}}</button></section>
 <p>保存到版本草稿后，统一发布才会对玩家生效。</p>
 <p v-if="!rows.length" class="empty">{{query?'没有匹配的记录':'暂无记录，点击右上角新增'}}</p>
-<div class="row" v-for="r in rows" :key="r.id"><img v-if="r.icon_path" :src="'/assets/'+r.icon_path" alt=""><b>{{r.name}}</b>
+<div class="row" v-for="r in rows" :key="r.id"><img v-if="r.icon_path" class="tier-avatar" :data-tier="page==='operators'?r.tier:undefined" :src="'/assets/'+r.icon_path" alt=""><b>{{r.name}}</b>
 <small v-if="pending(page,r.id)">有草稿</small><span>{{r.is_enabled?'已启用':'已停用'}}</span>
 <button @click="openForm(page,r)"><Pencil/>编辑</button></div>
 </template>
@@ -165,4 +184,5 @@ const playerUrl = import.meta.env.DEV ? 'http://localhost:5173/' : '/'
 <p class="error">{{error}}</p><button class="primary" :disabled="busy">{{kind==='builds'?'保存并生效':'保存至版本草稿'}}</button>
 </form></dialog>
 </main>
+</template>
 </template>

@@ -26,15 +26,18 @@ def import_operators(db: sqlite3.Connection) -> None:
     rows = json.loads((SNAPSHOT.parent / "assist_operators.json").read_text(encoding="utf-8"))["operators"]
     if not rows:
         raise ValueError("全量干员快照为空，请先运行 assist.py --fetch")
+    insert_operators(db, rows)
+
+
+def insert_operators(db: sqlite3.Connection, rows: list[dict]) -> None:
     db.executemany("""
         INSERT INTO operator_catalog(char_id,name,icon_path,profession,subprofession,nation,faction)
         VALUES (:char_id,:name,:icon_path,:profession,:subprofession,:nation,:faction)
     """, rows)
-    db.execute("""
-        UPDATE operators SET catalog_id = (
-            SELECT id FROM operator_catalog WHERE name = operators.name
-        ) WHERE catalog_id IS NULL
-    """)
+    db.executemany("""
+        UPDATE operators SET catalog_id = (SELECT id FROM operator_catalog WHERE char_id=:char_id)
+        WHERE name=:name AND catalog_id IS NULL
+    """, rows)
 
 
 def restore_assists(db: sqlite3.Connection) -> None:

@@ -72,7 +72,7 @@ function jump(index: number) {
             <label :title="exclude.includes(item.id) ? '已在另一组选中，请先取消勾选' : [item.base_effect, item.advanced_effect].filter(Boolean).join('\n')">
               <input type="checkbox" v-model="selected" :disabled="exclude.includes(item.id)" :value="item.id">
               <span v-if="targets" class="tick" aria-hidden="true"><Check :stroke-width="3" /></span>
-              <img :src="'/assets/' + item.icon_path" alt="">
+              <img class="tier-avatar" :data-tier="kind==='operators'?item.tier:undefined" :src="'/assets/' + item.icon_path" alt="">
               {{ item.name }}{{ item.is_enabled ? '' : '（停用）' }}
             </label>
             <div v-if="targets && selected.includes(item.id)" class="stepper">

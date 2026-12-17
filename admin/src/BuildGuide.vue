@@ -70,7 +70,7 @@ function stageKey(stage: Stage) {
         <div class="picks">
           <label v-for="op in operators.filter(o => s.operators.includes(o.id))" :key="op.id">
             <input v-model="s.core_operators" type="checkbox" :value="op.id">
-            <img :src="'/assets/'+op.icon_path" alt="">{{ op.name }}
+            <img class="tier-avatar" :data-tier="op.tier" :src="'/assets/'+op.icon_path" alt="">{{ op.name }}
           </label>
         </div>
       </div>

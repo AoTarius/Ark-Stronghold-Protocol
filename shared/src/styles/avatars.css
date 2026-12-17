@@ -1,0 +1,28 @@
+/* 局内干员的头像和图鉴角标共用阶级色。 */
+[data-tier="1"] { --tier-ink:var(--color-tier-1); --tier-border:var(--color-tier-1-border) }
+[data-tier="2"] { --tier-ink:var(--color-tier-2); --tier-border:var(--color-tier-2-border) }
+[data-tier="3"] { --tier-ink:var(--color-tier-3); --tier-border:var(--color-tier-3-border) }
+[data-tier="4"] { --tier-ink:var(--color-tier-4); --tier-border:var(--color-tier-4-border) }
+[data-tier="5"] { --tier-ink:var(--color-tier-5); --tier-border:var(--color-tier-5-border) }
+[data-tier="6"] { --tier-ink:var(--color-tier-6); --tier-border:var(--color-tier-6-border) }
+
+.tier-avatar[data-tier] {
+  aspect-ratio: 1;
+  border-radius: var(--avatar-tier-radius);
+  background: var(--color-bg-portrait);
+}
+
+/* 小头像向外描边，阶段阵容的容器向内描边，保持原有占位。 */
+img.tier-avatar[data-tier] {
+  outline: var(--avatar-tier-border-width) solid var(--tier-border);
+}
+.tier-avatar[data-tier]:not(img) {
+  border: var(--avatar-tier-border-width) solid var(--tier-border);
+}
+
+.tier-badge {
+  position:absolute; left:0; bottom:0; min-width:26px; height:22px;
+  display:grid; place-items:center; font:600 var(--font-size-small)/1 serif;
+  background:var(--color-bg-page); color:var(--tier-ink); border:1px solid var(--tier-border);
+  border-radius:0 var(--radius-xs) 0 var(--avatar-tier-radius);
+}

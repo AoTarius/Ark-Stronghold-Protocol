@@ -11,6 +11,7 @@
 | [tokens.css](../shared/src/styles/tokens.css) | 统一定义颜色、字号、间距、圆角、阴影和控件尺寸 |
 | [base.css](../shared/src/styles/base.css) | 页面底色、字体、图标、键盘焦点、复选框强调色和弹窗遮罩 |
 | [controls.css](../shared/src/styles/controls.css) | 表单字段、单选下拉框、按钮与交互状态 |
+| [avatars.css](../shared/src/styles/avatars.css) | 局内干员头像描边、阶级色映射和图鉴角标 |
 | 各端 src/style.css | 导航、容器、各端默认布局和响应式规则 |
 | 组件 scoped 样式 | 与具体内容有关的排版、业务状态和局部尺寸 |
 
@@ -35,13 +36,12 @@
 
 Ⅰ 至 Ⅵ 阶依次为灰、白、薄荷绿、青蓝、金黄、橙色。徽章数字使用 `--color-tier-1` 到 `--color-tier-6`，轮廓使用对应的 `-border` 变量。保留阶级数字，避免仅依赖颜色辨认。外援没有局内阶级时不套用阶级色。
 
-这些颜色是游戏截图的近似值。分别取每个徽章数字和边框中最亮的 12 个像素，按通道取中位数，再从 Display P3 转成 sRGB。以四阶为例：
+这些颜色是游戏截图的近似值。分别取每个徽章数字和边框中最亮的 12 个像素，按通道取中位数，再从 Display P3 转成 sRGB。
 
-```css
-.tier[data-tier="4"] {
-  color: var(--color-tier-4);
-  border: 1px solid var(--color-tier-4-border);
-}
+局内干员头像统一使用 `tier-avatar` 与 `data-tier`。在 tokens.css 修改 `--avatar-tier-border-width`（默认 2px）和 `--avatar-tier-radius`（默认引用 6px 的 radius-sm）。小头像使用外描边，带核心标记的阶段阵容容器使用内边框。图鉴角标保留独立的 1px 细边。混合列表只给局内干员传入阶级，装备也有 tier 字段。
+
+```vue
+<img class="tier-avatar" :data-tier="op.tier" :src="'/assets/' + op.icon_path" :alt="op.name">
 ```
 
 ## 排版与尺寸
