@@ -181,7 +181,7 @@ article { min-width:0 }
 .timeline button { min-width:80px; flex:1; padding:var(--space-3) var(--space-2); background:var(--color-bg-control); color:var(--color-text-secondary);
   font:600 var(--font-size-body)/1.4 var(--font-mono); border-bottom:2px solid var(--color-border-control); outline-offset:-3px }
 .timeline button:hover { color:var(--color-text-primary) }
-.timeline button[aria-pressed=true] { color:var(--color-primary); border-color:var(--color-primary); background:var(--color-primary-bg) }
+.timeline button[aria-pressed=true] { color:var(--color-on-primary); border-color:var(--color-primary); background:var(--color-primary); font-weight:700 }
 .stage-heading strong { font-size:var(--font-size-heading) }
 .stage-heading span { color:var(--color-text-secondary); font-size:var(--font-size-small); white-space:nowrap }
 .stage-heading svg { color:var(--color-primary) }
@@ -191,16 +191,16 @@ article { min-width:0 }
 .portrait { position:relative; margin-bottom:6px; overflow:hidden }
 .portrait:not([data-tier]) { border-radius:var(--radius-md); border:1px solid var(--color-border-control); background:var(--color-bg-portrait) }
 .portrait img { width:100%; aspect-ratio:1; display:block }
-.assist .portrait { border-color:var(--color-warning) }
+.assist .portrait { border-color:var(--color-primary) }
 .portrait b { position:absolute; left:0; bottom:0; font-size:var(--font-size-micro); padding:1px 5px; border-radius:0 var(--radius-xs) 0 0; background:var(--color-primary); color:var(--color-on-primary) }
-.assist b { background:var(--color-warning); color:var(--color-on-warning) }
-.unit small { display:block; color:var(--color-primary); font-size:var(--font-size-micro) }
+.core:not(.assist) b { background:var(--color-warning); color:var(--color-on-warning) }
+.unit small { display:block; color:var(--color-positive); font-size:var(--font-size-micro) }
 h3 { margin:22px 0 var(--space-3); color:var(--color-text-secondary) }
 p { font-size:var(--font-size-reading); line-height:1.9; color:var(--color-text-secondary); margin-top:13px }
 .chips,.people { flex-wrap:wrap }
 .chips span { gap:5px; padding:5px 9px; background:var(--color-bg-raised); border-radius:var(--radius-sm); font-size:var(--font-size-small) }
 .chips img { width:23px; height:23px; object-fit:contain }
-.chips b { color:var(--color-primary); font:600 var(--font-size-small) monospace }
+.chips b { color:var(--color-warning); font:600 var(--font-size-small) monospace }
 .chips .blocked,.blocked b { color:var(--color-danger); background:var(--color-danger-bg) }
 .blocked img { filter:grayscale(1) }
 .people { gap:10px var(--space-4) }

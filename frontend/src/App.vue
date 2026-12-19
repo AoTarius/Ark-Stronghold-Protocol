@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import CatalogPage from './features/catalog/CatalogPage.vue'
 import { books, matchBook } from './features/catalog/routes'
+import ReleaseNotes from './components/ReleaseNotes.vue'
 import BuildDetail from './BuildDetail.vue'
 import {computed, nextTick, onUnmounted, onMounted, reactive, ref, watch} from 'vue'
 import {api, type Item} from '@ark/shared'
@@ -195,7 +196,7 @@ const adminUrl = import.meta.env.DEV ? 'http://localhost:5174/admin/' : '/admin/
     <a v-for="b in books" :key="b.path" :href="b.path" :aria-current="bookPath.startsWith(b.path)?'page':undefined"
       @click="openTab($event,b.path)"><component :is="b.icon"/>{{b.name}}</a>
   </nav>
-  <nav><button @click="help?.showModal()"><CircleHelp/> 使用说明</button><a :href="adminUrl"><Settings2/> 管理端</a></nav>
+  <nav class="utilities" aria-label="辅助功能"><ReleaseNotes/><button aria-label="使用说明" title="使用说明" @click="help?.showModal()"><CircleHelp/><span>使用说明</span></button><a :href="adminUrl" aria-label="管理端" title="管理端"><Settings2/><span>管理端</span></a></nav>
 </div></header>
 <BuildDetail v-if="detailId" :key="detailId" :id="detailId" :bans="bans" :from-book="historyFromBook" @back="returnToList" />
 <CatalogPage v-if="visitedBook" v-show="bookPath" :path="bookPath" :restricted="restricted"

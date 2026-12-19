@@ -11,3 +11,5 @@ body { margin: 0 }
 :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px }
 dialog::backdrop { background: var(--color-backdrop) }
 .lucide { width: var(--icon-size); height: var(--icon-size); flex-shrink: 0 }
+
+[data-theme="electric"] body{min-height:100vh;background:linear-gradient(110deg,var(--color-wash),transparent 60%),linear-gradient(var(--color-grid) 1px,transparent 1px),linear-gradient(90deg,var(--color-grid) 1px,transparent 1px);background-size:auto,36px 36px,36px 36px}

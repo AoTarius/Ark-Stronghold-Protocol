@@ -1,7 +1,8 @@
 h2{margin:0}
 header,section,.row,nav,button,a,b,.inline,.picks label,.search{display:flex;align-items:center;gap:10px}
 header{height:80px;padding:0 5%;background:var(--color-bg-header);border-bottom:1px solid var(--color-border);gap:22px}
-header b{font-size:var(--font-size-heading);color:var(--color-primary)}
+header b{font-size:var(--font-size-heading);letter-spacing:1px}
+header b svg{color:var(--color-primary)}
 h2,b{margin-right:auto}
 header b{margin-right:0}
 header > a{margin-left:auto}
@@ -57,3 +58,42 @@ main > section h2 { font-size:var(--font-size-title) }
 
 main.wide{width:min(1440px,94%);margin-top:22px}
 .wide>[role=status]:not(:empty){position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--color-primary-bg);border:1px solid var(--color-border);padding:10px 18px;z-index:6;border-radius:var(--radius-md);pointer-events:none}
+
+/* 标题与表单使用短斜线区分层级，表格正文保留纯色背景。 */
+.auth,dialog {
+  border-top:2px solid var(--color-primary);
+  box-shadow:var(--shadow-card);
+}
+.auth h2,dialog form > section h2,.manager .top h2,main > section h2 {
+  display:flex;
+  align-items:center;
+  gap:var(--space-3);
+}
+:is(.auth,dialog form > section,.manager .top,main > section) > h2::before {
+  content:"";
+  width:5px;
+  height:1em;
+  background:var(--color-warning);
+  transform:skewX(-12deg);
+}
+.auth h2::after {
+  content:"";
+  margin-left:auto;
+  width:48px;
+  height:10px;
+  background:repeating-linear-gradient(-55deg,var(--color-border-control) 0 3px,transparent 3px 7px);
+}
+main > nav button:not([aria-current]) { color:var(--color-text-secondary) }
+main > nav button:not([aria-current]):hover { color:var(--color-primary) }
+.row small { color:var(--color-warning) }
+.row .enabled { color:var(--color-positive) }
+.row .disabled,button.danger { color:var(--color-danger) }
+button.danger:enabled:hover {
+  background:var(--color-danger-bg);
+  border-color:var(--color-danger-border);
+  color:var(--color-danger);
+}
+.wide > .error[role=status]:not(:empty) {
+  background:var(--color-danger-bg);
+  border-color:var(--color-danger-border);
+}

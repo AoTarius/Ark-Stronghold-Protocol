@@ -142,7 +142,7 @@ const playerUrl = import.meta.env.DEV ? 'http://localhost:5173/' : '/'
 <p>保存到版本草稿后，统一发布才会对玩家生效。</p>
 <p v-if="!rows.length" class="empty">{{query?'没有匹配的记录':'暂无记录，点击右上角新增'}}</p>
 <div class="row" v-for="r in rows" :key="r.id"><img v-if="r.icon_path" class="tier-avatar" :data-tier="page==='operators'?r.tier:undefined" :src="'/assets/'+r.icon_path" alt=""><b>{{r.name}}</b>
-<small v-if="pending(page,r.id)">有草稿</small><span>{{r.is_enabled?'已启用':'已停用'}}</span>
+<small v-if="pending(page,r.id)">有草稿</small><span :class="r.is_enabled?'enabled':'disabled'">{{r.is_enabled?'已启用':'已停用'}}</span>
 <button @click="openForm(page,r)"><Pencil/>编辑</button></div>
 </template>
 <template v-else>
@@ -150,7 +150,7 @@ const playerUrl = import.meta.env.DEV ? 'http://localhost:5173/' : '/'
 <section v-if="db.changes.length"><input v-model.trim="title" aria-label="版本名称"><button :disabled="busy||!title" class="primary" @click="publish">发布版本</button></section>
 <p v-else>暂无草稿变更</p>
 <div v-for="c in db.changes" :key="c.id" class="change">
-<section><b>{{c.action==='create'?'新增':'修改'}}{{labels[c.entity_type]}} · {{JSON.parse(c.after_data).name}}</b><button @click="openForm(c.entity_type,undefined,c)">编辑</button><button @click="revoke(c.id)">撤销</button></section>
+<section><b>{{c.action==='create'?'新增':'修改'}}{{labels[c.entity_type]}} · {{JSON.parse(c.after_data).name}}</b><button @click="openForm(c.entity_type,undefined,c)">编辑</button><button class="danger" @click="revoke(c.id)">撤销</button></section>
 <p v-for="v in diff(c)" :key="v">{{v}}</p></div>
 <h2>发布历史</h2><p v-for="h in db.history" :key="h.id">{{h.title}} · {{new Date(h.published_at).toLocaleString()}}</p>
 </template>

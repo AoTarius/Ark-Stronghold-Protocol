@@ -56,7 +56,7 @@ function stageKey(stage: Stage) {
         <b>阶段 {{ i+1 }}</b>
         <button type="button" aria-label="上移阶段" :disabled="!i" @click="move(i,-1)"><ArrowUp/></button>
         <button type="button" aria-label="下移阶段" :disabled="i===stages.length-1" @click="move(i,1)"><ArrowDown/></button>
-        <button type="button" @click="stages.splice(i,1)">移除</button>
+        <button type="button" class="danger" @click="stages.splice(i,1)">移除</button>
       </section>
       <label>阶段名称<input v-model="s.name" required placeholder="例如 前期过渡"></label>
       <div class="numbers">

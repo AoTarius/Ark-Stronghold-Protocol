@@ -228,7 +228,7 @@ watch(builds,()=>{selected.value=selection.value.map(b=>b.id)})
       <span>已选 {{selection.length}} 条</span>
       <button v-if="selection.length<results.length" class="plain" @click="selected=results.map(r=>r.b.id)">选中全部结果</button>
       <button :disabled="busy||!selection.some(b=>!b.is_enabled)" @click="changeStatus(selection,true)">批量启用</button>
-      <button :disabled="busy||!selection.some(b=>b.is_enabled)" @click="changeStatus(selection,false)">批量停用</button>
+      <button class="danger" :disabled="busy||!selection.some(b=>b.is_enabled)" @click="changeStatus(selection,false)">批量停用</button>
       <button @click="transfer?.exportSelected()"><Download/>导出选中</button>
       <button class="plain" @click="selected=[]">取消选择</button>
     </template>
@@ -329,7 +329,7 @@ watch(builds,()=>{selected.value=selection.value.map(b=>b.id)})
 .tools select { margin-left:auto }
 .tools button { padding:6px 9px }
 .tools span { color:var(--color-primary) }
-.viewport { border:1px solid var(--color-border); border-radius:var(--radius-md); overflow:auto; max-height:68dvh; scrollbar-width:thin; scrollbar-color:var(--color-scrollbar) var(--color-bg-card) }
+.viewport { border:1px solid var(--color-border); border-top:2px solid var(--color-primary-border); border-radius:var(--radius-md); overflow:auto; max-height:68dvh; scrollbar-width:thin; scrollbar-color:var(--color-scrollbar) var(--color-bg-card) }
 table { width:100%; min-width:1060px; border-spacing:0; font-size:var(--font-size-small); text-align:left; background:var(--color-bg-card) }
 th,td { padding:var(--space-3) 10px; border-bottom:1px solid var(--color-border); white-space:nowrap }
 th { background:var(--color-bg-raised); position:sticky; top:0; z-index:2; font-weight:500; color:var(--color-text-secondary) }
@@ -340,7 +340,8 @@ td { background:inherit }
 tr { background:var(--color-bg-card) }
 tbody tr:hover { background:var(--color-bg-hover) }
 tr.chosen { background:var(--color-primary-bg) }
-tr.off td:not(:first-child,:last-child) { opacity:.63 }
+tr.chosen td:first-child { box-shadow:inset 3px 0 var(--color-primary) }
+tr.off td:not(:first-child,:last-child,:has(.state)) { opacity:.75 }
 .id { font:var(--font-size-caption) var(--font-mono); color:var(--color-text-muted) }
 .title { white-space:normal; min-width:175px; max-width:330px; width:29% }
 .title button { border:0; padding:0; background:none; white-space:normal; text-align:left; font-weight:600; overflow-wrap:anywhere; font-size:var(--font-size-body); line-height:1.5; justify-content:start }
@@ -355,7 +356,8 @@ tr.off td:not(:first-child,:last-child) { opacity:.63 }
 .warn { color:var(--color-warning) }
 .state { border:none; background:none; padding:5px 0; gap:6px; color:var(--color-text-secondary) }
 .state::before { content:''; border-radius:50%; width:6px; height:6px; background:currentColor }
-.state.on { color:var(--color-primary) }
+.state.on { color:var(--color-positive) }
+.state:not(.on) { color:var(--color-danger) }
 .state:hover { text-decoration:underline }
 .actions { gap:var(--space-1); justify-content:center }
 .actions button,.actions a { justify-content:center; color:var(--color-text-secondary); width:32px; height:32px; padding:0; border:1px solid transparent; background:none; border-radius:var(--radius-sm) }

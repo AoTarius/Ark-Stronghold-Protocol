@@ -32,7 +32,7 @@ Ark-Stronghold-Protocol/
 │   ├── database/          # stronghold.db
 │   └── backups/           # 发布前备份
 ├── assets/                # covenants/、operators/、strategies/、equipment/、traits/、assist_operators/ 图标
-├── docs/                  # 设计规范与玩法交换格式
+├── docs/                  # 开发计划、设计规范与玩法交换格式
 ├── scripts/               # 共享样式变量检查
 ├── dev.py                 # 同时启停玩家端、管理端和后端
 ├── README.md

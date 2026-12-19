@@ -93,3 +93,44 @@
   --shadow-card: 0 8px 24px #0001;
   --shadow-live: 0 0 8px color-mix(in srgb, var(--color-primary) 50%, transparent);
 }
+
+/* 玩家端与管理端共用电光蓝，保留游戏阶级色。 */
+:root[data-theme="electric"] {
+  --color-bg-page: #090e20;
+  --color-bg-card: #141d35;
+  --color-bg-control: #0e162c;
+  --color-bg-raised: #1c2947;
+  --color-bg-hover: #243858;
+  --color-bg-portrait: #263655;
+  --color-bg-header: #0c1429;
+  --color-backdrop: #030716c9;
+  --color-text-primary: #f6f8ff;
+  --color-text-secondary: #d4def4;
+  --color-text-muted: #adbbd6;
+  --color-border: #2c3d5c;
+  --color-border-control: #405579;
+  --color-border-hover: #41bfdc;
+  --color-border-check: #8197bf;
+  --color-scrollbar: #50688d;
+  --color-primary: #39ebff;
+  --color-on-primary: #061626;
+  --color-primary-bg: #123851;
+  --color-primary-border: #299fbf;
+  --color-primary-pressed: #1b526b;
+  --color-primary-subtle: #102a40;
+  --color-positive: #57f1ad;
+  --color-positive-bg: #113937;
+  --color-positive-border: #39b789;
+  --color-danger: #ff7099;
+  --color-danger-bg: #431e38;
+  --color-danger-border: #ff638a;
+  --color-warning: #ffe34d;
+  --color-on-warning: #211b04;
+  --color-decoration: #748db6;
+  --color-grid: #82aaff09;
+  --color-wash: #1469d31c;
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 5px;
+}
