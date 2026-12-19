@@ -17,3 +17,8 @@ __pycache__/
 
 # Local lineup downloads, import reports and portable backups
 /output/
+
+# Deployment archives
+/*.tar.gz
+/*.tgz
+/deploy/artifacts/
