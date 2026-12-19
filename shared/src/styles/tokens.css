@@ -32,6 +32,14 @@
   --color-warning: #ffcf7e;
   --color-on-warning: #332205;
 
+  /* 装备与干员效果 */
+  --color-effect-basic: var(--color-primary);
+  --color-effect-basic-bg: var(--color-primary-bg);
+  --color-effect-advanced: var(--color-warning);
+  --color-effect-advanced-bg: color-mix(in srgb, var(--color-effect-advanced) 14%, var(--color-bg-card));
+  --color-note: #91caff;
+  --color-note-bg: color-mix(in srgb, var(--color-note) 14%, var(--color-bg-card));
+
   /* 游戏内阶级徽章，截图 Display P3 采样转为 sRGB */
   --color-tier-1: #a9a9a9;
   --color-tier-2: #fefefe;

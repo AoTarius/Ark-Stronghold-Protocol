@@ -32,6 +32,19 @@
 
 颜色之外保留文字、勾选、图标或下划线标识状态。使用原生选中语义，切换按钮同步 `aria-pressed`，导航和分页同步 `aria-current`。
 
+### 图鉴详情标题
+
+四类图鉴在 [catalog.css](../frontend/src/features/catalog/catalog.css) 中共用 `.section-labels`。同一组标题使用相同的字号、字重、内边距与圆角，背景宽度随标题文字变化。干员的普通与精锐效果位于「卫戍特质」下，使用同级 `h3`。装备、策略、盟约的详情分段使用同级 `h2`。颜色只区分用途，正文保持次级文字色。
+
+| 标题用途 | 样式类 | 文字与背景变量（省略 `--color-`） |
+|---|---|---|
+| 普通效果、基础效果、策略指令名称、盟约效果 | `effect-basic` | `effect-basic`、`effect-basic-bg`（青绿） |
+| 精锐效果、进阶效果、解锁条件 | `effect-advanced` | `effect-advanced`、`effect-advanced-bg`（金黄） |
+| 装备描述、使用方式 | 默认 | `text-secondary`、`bg-raised`（中性灰） |
+| 装备和策略备注、盟约补充说明 | `note` | `note`、`note-bg`（浅蓝） |
+
+在 [catalog.ts](../frontend/src/features/catalog/catalog.ts) 的 `sections` 中按顺序提供标题、正文和可选的样式类。省略样式类时使用中性灰，正文为空则隐藏整段。调整配色时修改共享变量，保持干员列表的普通与精锐标识和详情一致。
+
 ### 干员阶级色
 
 Ⅰ 至 Ⅵ 阶依次为灰、白、薄荷绿、青蓝、金黄、橙色。徽章数字使用 `--color-tier-1` 到 `--color-tier-6`，轮廓使用对应的 `-border` 变量。保留阶级数字，避免仅依赖颜色辨认。外援没有局内阶级时不套用阶级色。

@@ -19,6 +19,12 @@ app.mount("/assets", StaticFiles(directory=ROOT / "assets"))
 
 
 @app.get("/builds/{build_id:int}", include_in_schema=False)
+@app.get("/equipment", include_in_schema=False)
+@app.get("/equipment/{item_id:int}", include_in_schema=False)
+@app.get("/strategies", include_in_schema=False)
+@app.get("/strategies/{item_id:int}", include_in_schema=False)
+@app.get("/covenants", include_in_schema=False)
+@app.get("/covenants/{item_id:int}", include_in_schema=False)
 @app.get("/operators", include_in_schema=False)
 @app.get("/operators/assist", include_in_schema=False)
 @app.get("/operators/{operator_id:int}", include_in_schema=False)

@@ -207,3 +207,13 @@ article{padding:14px 11px}
 @media(max-width:760px){
   .bar { height:auto; flex-wrap:wrap; gap:0; padding-top:var(--space-3) }
 }
+@media(max-width:1180px){
+  .bar { height:auto; flex-wrap:wrap; gap:0; padding-top:var(--space-3) }
+  .bar .divider { display:none }
+  .bar .main-tabs { order:3; width:100%; height:46px; margin-top:6px; gap:0 }
+  .bar .main-tabs a { flex:1; white-space:nowrap }
+}
+@media(max-width:650px){
+  .bar .main-tabs svg { display:none }
+  .bar .main-tabs a { padding:0; font-size:var(--font-size-small) }
+}

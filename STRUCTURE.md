@@ -1,6 +1,6 @@
 # 项目结构与设计
 
-本文记录第一版的设计方案。已完成工程初始化、PRTS 数据采集与 SQLite 首次导入。已实现局内推荐及本机管理端。
+本文记录当前代码的目录职责、图鉴数据来源、玩法推荐规则与数据库结构。启动步骤见 [README](README.md)。
 
 ## 共享设计规范
 
@@ -12,18 +12,18 @@
 
 ```text
 Ark-Stronghold-Protocol/
-├── frontend/              # 玩家端，选择 Ban 位、设置偏好、查看玩法和干员图鉴
+├── frontend/              # 玩家端，选择 Ban 位、设置偏好、查看玩法和四类图鉴
 ├── admin/                 # 管理端，维护基础数据、玩法和版本
-├── shared/                # 两端共用的类型、接口客户端、图标组件和主题样式
+├── shared/                # 两端共用的 Item 类型、接口客户端和主题样式
 ├── backend/
 │   ├── app/
 │   │   ├── api/           # public/ 公开查询，admin/ 管理员操作
-│   │   ├── services/      # 干员可用性判定、玩法筛选与排序、版本发布
-│   │   ├── repositories/  # SQLite 读写
-│   │   ├── schemas/       # 请求和响应的数据结构
-│   │   └── core/          # 配置、数据库连接与身份验证
+│   │   ├── services/      # 玩法导入导出与校验（build_transfer.py）
+│   │   ├── repositories/  # 预留，目前仅含 __init__.py
+│   │   ├── schemas/       # 预留，目前仅含 __init__.py
+│   │   └── core/          # 项目路径和 SQLite 连接
 │   ├── migrations/         # 数据库结构变更
-│   └── tests/              # Ban 规则、玩法推荐与数据更新测试
+│   └── tests/              # 图鉴、玩法推荐、数据更新与交换测试
 ├── crawler/               # 离线采集、清洗与校验 PRTS 数据
 ├── data/
 │   ├── seeds/             # 本地玩法交换文件，默认不纳入版本控制
@@ -32,22 +32,63 @@ Ark-Stronghold-Protocol/
 │   ├── database/          # stronghold.db
 │   └── backups/           # 发布前备份
 ├── assets/                # covenants/、operators/、strategies/、equipment/、traits/、assist_operators/ 图标
-├── docs/                  # 后续补充的规则依据与测试案例
+├── docs/                  # 设计规范与玩法交换格式
+├── scripts/               # 共享样式变量检查
+├── dev.py                 # 同时启停玩家端、管理端和后端
 ├── README.md
 └── STRUCTURE.md
 ```
 
-技术栈为 Vue 3、TypeScript、Vite 和 Python FastAPI。后端和爬虫分别使用 uv 管理 Python 3.12 环境，各自保留 pyproject.toml 和 uv.lock。两个前端与 shared 通过 npm workspaces 管理。网站自身的样式、字体和图片放在各应用的 src/assets/ 下。
+技术栈为 Vue 3、TypeScript、Vite 和 Python FastAPI。后端和爬虫分别使用 uv 管理 Python 3.12 环境，各自保留 pyproject.toml 和 uv.lock。两个前端与 shared 通过 npm workspaces 管理。各端入口样式位于 `src/style.css`，页面局部样式写在 Vue 组件内。游戏图标由 FastAPI 从根目录 `assets/` 提供。前端的 `src/views/`、`src/router/`、`src/stores/` 等目录目前只有占位文件。
+
+## 玩家图鉴
+
+### 页面与数据流
+
+[App.vue](frontend/src/App.vue) 管理顶部导航、浏览器历史和 Ban 状态。图鉴代码集中在 [frontend/src/features/catalog/](frontend/src/features/catalog/)。
+
+| 文件 | 职责 |
+|---|---|
+| [routes.ts](frontend/src/features/catalog/routes.ts) | 导航名称、图标、列表路径、外援子路径和匹配规则 |
+| [CatalogPage.vue](frontend/src/features/catalog/CatalogPage.vue) | 加载和刷新图鉴，处理失败重试、页面切换与各类卡片的筛选状态 |
+| [OperatorBook.vue](frontend/src/features/catalog/OperatorBook.vue) | 局内干员和外援的专用筛选、列表、详情及关联玩法 |
+| [CatalogList.vue](frontend/src/features/catalog/CatalogList.vue)、[CatalogCard.vue](frontend/src/features/catalog/CatalogCard.vue) | 装备、策略和盟约共用的分组、搜索与卡片 |
+| [CatalogDetail.vue](frontend/src/features/catalog/CatalogDetail.vue) | 共用详情分段、资料链接和盟约成员跳转 |
+| [types.ts](frontend/src/features/catalog/types.ts)、[catalog.ts](frontend/src/features/catalog/catalog.ts) | 响应及卡片类型、各类别字段到展示内容的转换 |
+| [catalog.css](frontend/src/features/catalog/catalog.css) | 限定在 `.book` 下的布局、标题、卡片样式和响应式规则 |
+
+各列表路径追加 `/{id}` 即为详情页。开发时由 Vite 提供页面，生产构建由 [main.py](backend/app/main.py) 为列表和详情返回同一个玩家端入口。新增路径时需同时检查前端导航与后端直达路由，否则站内跳转可用时，刷新仍可能返回 404。
+
+| 列表路径 | `GET /api/operators` 响应字段 | 关联规则 |
+|---|---|---|
+| `/operators` | `operators`、`covenants`、`builds` | `covenant_ids` 关联盟约，`build_ids` 关联玩法。可沿用推荐页的 Ban 状态 |
+| `/operators/assist` | `assists`、`builds` | 取自 `available_assists` 视图，使用 `operator_catalog.id`，与局内干员 ID 独立 |
+| `/equipment` | `equipment` | 按等阶降序、ID 升序展示。进阶效果为空时沿用基础效果 |
+| `/strategies` | `strategies` | 按 `category` 筛选。消耗为 0 时显示 0，仅空值省略消耗 |
+| `/covenants` | `covenants`、`operators` | 从局内干员的 `covenant_ids` 反查成员。保留被 Ban 的成员并标记，无关联记录时显示空状态 |
+
+[operators.py](backend/app/api/public/operators.py) 在同一读事务中返回上述六组数据。干员关联玩法取自已启用玩法的必需干员、外援及各阶段名单，按玩法去重。图鉴进入详情时从已加载的数据中查找条目，切换筛选无需再次请求。页面重新获得焦点时会刷新图鉴数据。
+
+### 后续扩展建议
+
+以下是建议的拆分时机，目录树仍以上方现状为准。
+
+- **再增加图鉴时**，先在 `routes.ts` 注册入口，在 `types.ts` 和 `catalog.ts` 补充类型与字段映射。符合现有卡片结构时直接复用列表和详情组件。同步补齐后端查询、直达路由和测试。仅两端都使用的类型和样式进入 `shared/`。
+- **增加后端查询时**，可先把 `operators.py` 中的图鉴查询移到 `services/catalog.py`，保留现有公开路径和响应字段。若图鉴数据增长导致首次加载或焦点刷新变慢，再按类别拆接口，保留盟约到干员的关联查询。
+- **修改管理端时**，玩法相关组件可随功能变更归入 `admin/src/features/builds/`。当前基础数据编辑、校验与发布集中在 [management.py](backend/app/api/admin/management.py)，若其他入口也需要发布逻辑，可沿用玩法交换的做法提取服务。
+
+### 图鉴回归检查
+
+1. 根目录执行 `npm run build`，检查共享样式、两端类型与生产构建。执行 `uv run --directory backend python -m unittest discover -s tests`，图鉴用例见 [test_planner.py](backend/tests/test_planner.py)。
+2. 使用构建后的服务直接打开并刷新各类详情页，检查有效 ID、缺失 ID、空搜索结果，以及从详情返回后的筛选和滚动位置。
+3. 从盟约进入干员详情，再返回原盟约。核对被禁标记、外援隔离和无成员盟约。检查装备进阶效果为空、策略零消耗和可选备注为空时的显示。
 
 ## 玩法推荐
 
 **策略（Strategy）** 指游戏内可选择的策略，如森蚺。**玩法（Build）** 指玩家总结的流派，如二本云迹流。一条玩法可以推荐多个策略。
 
-玩家端顶部导航切换玩法推荐与干员图鉴。局内图鉴为 `/operators`，外援图鉴为 `/operators/assist`，各自追加 `/{id}` 打开详情。局内图鉴支持沿用推荐页的 Ban 位，外援不参与 Ban 判定。
-
 | 玩家端接口 | 用途 |
 |---|---|
-| `GET /api/operators` | 返回已启用局内干员、当前可选外援、盟约与关联玩法。按必需干员、外援和各阶段名单关联已启用玩法，同一玩法只展示一次 |
 | `GET /api/planner/options` | 返回已启用的盟约和策略，包含 ID、名称、相对图标路径，以及盟约类型、排序和可 Ban 标记 |
 | `POST /api/planner/recommend` | 一次返回按盟约分组的被禁干员、去重人数和排序后的可用玩法 |
 | `GET /api/planner/builds/{id}` | 按需返回单个玩法的配置、目标人数、装备效果和各阶段阵容。不存在或已停用时返回 404 |

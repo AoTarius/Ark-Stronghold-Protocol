@@ -173,6 +173,22 @@ class PlannerTest(unittest.TestCase):
         self.assertEqual(records(self.db, "builds")[1]["assist_operators"], [1, 2])
         update([], [])
 
+    def test_catalog_directory(self):
+        self.db.executescript("""
+            INSERT INTO equipment(name,tier,price,icon_path,base_effect,advanced_effect,is_enabled)
+            VALUES ('甲',1,1,'','攻击','强化',1),('乙',6,8,'','防御',NULL,1),('丙',3,3,'','生命',NULL,0);
+            UPDATE strategies SET command_cost=0,unlock_condition='通关';
+            UPDATE operators SET is_enabled=0 WHERE id=2;
+        """)
+        result = directory(self.db)
+        self.assertEqual([e["name"] for e in result["equipment"]], ["乙", "甲"])
+        self.assertEqual(result["equipment"][1]["advanced_effect"], "强化")
+        self.assertEqual(result["strategies"][0]["command_cost"], 0)
+        self.assertEqual(result["strategies"][0]["unlock_condition"], "通关")
+        self.assertEqual([o["id"] for o in result["operators"] if 1 in o["covenant_ids"]], [3])
+        self.db.execute("UPDATE strategies SET is_enabled=0")
+        self.assertFalse(directory(self.db)["strategies"])
+
     def test_operator_directory(self):
         self.db.executescript("""
             INSERT INTO operator_catalog(char_id,name,icon_path,profession,subprofession)
