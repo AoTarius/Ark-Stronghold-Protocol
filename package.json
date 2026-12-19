@@ -21,6 +21,7 @@
     "server:versions": "python3 deploy/cli.py versions",
     "server:logs": "python3 deploy/cli.py logs",
     "server:backup": "python3 deploy/cli.py backup",
+    "server:assets": "python3 deploy/cli.py assets",
     "server:admin": "python3 deploy/cli.py admin",
     "server:check": "python3 deploy/cli.py check"
   }

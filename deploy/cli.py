@@ -1,8 +1,9 @@
-"""Run from the Mac. Only the release bundle travels over SSH."""
+"""Run from the Mac. Releases and shared images are uploaded separately."""
 import argparse
 import os
 import re
 import shlex
+import shutil
 import subprocess as sp
 import sys
 import tarfile
@@ -14,6 +15,41 @@ ROOT = HERE.parent
 HOST = os.getenv("ARK_SSH_HOST", "lighthouse")
 SSH = ["ssh", "-T", "-o", "ConnectTimeout=10", "-o", "BatchMode=yes"]
 VERSION = r"v[0-9]+\.[0-9]+\.[0-9]+"
+ASSET_GROUPS = ("operators", "assist_operators", "covenants", "equipment", "strategies", "traits")
+
+
+def sync_assets(source, destination, dry_run):
+    if not shutil.which("rsync"):
+        raise SystemExit("本机缺少 rsync，请先安装后再同步素材。")
+    if not source.is_dir() or source.is_symlink():
+        raise SystemExit("请检查项目根目录下的 assets 文件夹。")
+    files = []
+    for group in ASSET_GROUPS:
+        folder = source / group
+        if folder.is_symlink():
+            continue
+        for path in sorted(folder.glob("*.png")):
+            if path.name.startswith(".") or path.is_symlink() or not path.is_file():
+                continue
+            if not path.stat().st_size:
+                raise SystemExit(f"图片为空，请重新采集后再同步：{path}")
+            files.append(os.fsencode(path.relative_to(source)) + b"\0")
+    if not files:
+        raise SystemExit("没有找到可同步的游戏 PNG 图片，请检查 assets 目录。")
+    mode = "预览（不会写入服务器）" if dry_run else "仅补传缺失的图片"
+    print(f"{mode}，本地共 {len(files)} 张，目标 {destination}", flush=True)
+    # Use a NUL-separated list for Chinese names, spaces and shell metacharacters.
+    cmd = ["rsync", "-8i", "--ignore-existing", "--from0", "--files-from=-",
+           "-e", shlex.join(SSH)]
+    if dry_run:
+        cmd.append("--dry-run")
+    result = sp.run([*cmd, str(source) + "/", destination], input=b"".join(files),
+                    stdout=sp.PIPE, check=True)
+    lines = result.stdout.decode(errors="replace").splitlines()
+    for line in lines:
+        print(line)
+    count = sum(line.startswith((">f", "<f")) for line in lines)
+    print(f"{'待补传' if dry_run else '已补传'} {count} 张图片。已有文件保持不变。")
 
 
 def git(*args):
@@ -78,9 +114,9 @@ def remote(action, version="", commit="", stream=sp.DEVNULL):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices="deploy rollback versions status backup admin logs check".split())
+    parser.add_argument("action", choices="deploy rollback versions status backup admin logs check assets".split())
     parser.add_argument("version", nargs="?")
-    parser.add_argument("--dry-run", action="store_true", help="仅在本机构建和测试")
+    parser.add_argument("--dry-run", action="store_true", help="仅演练发布或预览素材同步")
     args = parser.parse_args()
     action, version = args.action, args.version
     if os.environ.get("npm_config_dry_run") == "true":
@@ -94,9 +130,11 @@ def main():
             parser.error("请指定版本，例如 npm run " + action + " -- v1.0.1")
     elif version:
         parser.error("此命令无需版本号")
-    if args.dry_run and action != "deploy":
-        parser.error("--dry-run 仅用于 deploy")
-    if action == "admin":
+    if args.dry_run and action not in ("deploy", "assets"):
+        parser.error("--dry-run 仅用于 deploy 或 assets")
+    if action == "assets":
+        sync_assets(ROOT / "assets", HOST + ":/opt/ark-stronghold/shared/assets/", args.dry_run)
+    elif action == "admin":
         print("保持窗口开启，在浏览器访问 http://127.0.0.1:18000/admin/ ，按 Ctrl+C 退出。", flush=True)
         sp.run([*SSH, "-N", "-o", "ExitOnForwardFailure=yes", "-L",
                 "127.0.0.1:18000:127.0.0.1:8000", HOST], check=True)
