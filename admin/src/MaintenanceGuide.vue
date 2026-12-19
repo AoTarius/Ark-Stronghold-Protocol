@@ -1,7 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Check, CircleCheck, Copy, Terminal } from 'lucide-vue-next'
+import { Check, CircleCheck, Copy, Server, Terminal } from 'lucide-vue-next'
 import { guides } from './maintenance'
+
+const environments = { production:'生产环境', preview:'预发布环境', development:'本地开发', unknown:'未识别' }
+defineProps<{system?: {
+  version:string|null
+  revision:string|null
+  database_version:number
+  environment:keyof typeof environments
+}}>()
 
 const selected = ref(0)
 const guide = computed(() => guides[selected.value])
@@ -22,6 +30,15 @@ async function copy(command:string) {
 <template>
 <div class="manual">
   <h2>维护手册</h2>
+  <div v-if="system" class="system" role="region" aria-labelledby="system-title">
+    <h3 id="system-title"><Server/>系统信息</h3>
+    <dl>
+      <div><dt>应用版本</dt><dd>{{system.version ?? (system.environment==='development' ? '开发版' : '未记录')}}</dd></div>
+      <div><dt>数据库结构版本</dt><dd>v{{system.database_version}}</dd></div>
+      <div><dt>Git 提交编号</dt><dd><code :title="system.revision ?? undefined">{{system.revision?.slice(0,7) ?? '未记录'}}</code></dd></div>
+      <div><dt>运行环境</dt><dd>{{environments[system.environment]}}</dd></div>
+    </dl>
+  </div>
   <p class="intro"><Terminal/>在项目根目录的终端运行命令。复制命令不会执行操作。</p>
   <div class="layout">
     <div class="topics" role="group" aria-label="维护主题">
@@ -57,6 +74,11 @@ async function copy(command:string) {
 <style scoped>
 .manual { margin-top:var(--space-6) }
 h2 { font-size:var(--font-size-title) }
+.system { display:flex; align-items:center; gap:var(--space-6); margin:var(--space-4) 0; padding:var(--space-4) var(--space-5); border:1px solid var(--color-border); border-radius:var(--radius-lg); background:var(--color-bg-card) }
+.system h3 { display:flex; align-items:center; gap:var(--space-2); color:var(--color-primary); font-size:var(--font-size-reading) }
+dl { flex:1; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:var(--space-3); margin:0 }
+dt { font-size:var(--font-size-caption); color:var(--color-text-muted) }
+dd { margin:var(--space-1) 0 0; font-weight:600; overflow-wrap:anywhere }
 .intro,.topics button,h4 { display:flex; align-items:center; gap:var(--space-2) }
 .intro { margin:var(--space-2) 0 var(--space-5); color:var(--color-text-muted); font-size:var(--font-size-small) }
 .layout { display:grid; grid-template-columns:200px minmax(0,1fr); gap:var(--space-6); align-items:start }
@@ -79,6 +101,8 @@ code { font:var(--font-size-small)/1.6 var(--font-mono); user-select:all; overfl
 .verify { margin-top:var(--space-6); padding-top:var(--space-4); border-top:1px solid var(--color-border) }
 .verify h4 { color:var(--color-primary) }
 @media(max-width:760px) {
+  .system { display:grid; gap:var(--space-3); padding:var(--space-4) }
+  dl { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .layout { grid-template-columns:minmax(0,1fr); gap:var(--space-3) }
   .topics { position:static; display:flex; flex-wrap:wrap }
   .topics button { padding:6px var(--space-2); font-size:var(--font-size-small); gap:var(--space-1) }

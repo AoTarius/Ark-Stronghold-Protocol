@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, ValidationError
 
 from app.core.database import ROOT, connect
+from app.services.system_info import system_info
 
 router = APIRouter(prefix="/api/admin")
 sessions = {}
@@ -118,7 +119,8 @@ def changes(db, version):
 @router.get("/state")
 def state(uid=Depends(identity), db=Depends(database)):
     version = draft(db)
-    return {**{kind: list(records(db, kind).values()) for kind in (*CATALOG, "builds")},
+    return {"system": system_info(db),
+            **{kind: list(records(db, kind).values()) for kind in (*CATALOG, "builds")},
             "assist_operators": [dict(r) for r in db.execute(
                 "SELECT id,name,icon_path,profession,1 AS is_enabled FROM available_assists ORDER BY id")],
             "operator_catalog": [dict(r) for r in db.execute("SELECT id,name FROM operator_catalog ORDER BY id")],

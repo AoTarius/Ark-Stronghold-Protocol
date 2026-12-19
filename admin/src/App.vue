@@ -130,7 +130,7 @@ const playerUrl = import.meta.env.DEV ? 'http://localhost:5173/' : '/'
  </form><p class="error">{{error}}</p>
 </main>
 <template v-else>
-<main v-show="manual"><MaintenanceGuide/></main>
+<main v-show="manual"><MaintenanceGuide :system="db.system"/></main>
 <main v-show="!manual" :class="{wide:page==='builds'}">
 <nav aria-label="管理功能"><button v-for="(label,k) in labels" :key="k" :aria-current="page===k?'page':undefined" :class="{primary:page===k}" @click="page=k;query='';notice='';error=''">{{label}} · {{k==='draft'?db.changes.length:db[k].length}}</button>
 </nav>
