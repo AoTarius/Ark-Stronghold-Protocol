@@ -14,6 +14,14 @@
     "check:styles": "node scripts/check-styles.mjs",
     "builds:export": "uv run --project backend python backend/builds.py export",
     "builds:check": "uv run --project backend python backend/builds.py check",
-    "builds:import": "uv run --project backend python backend/builds.py import"
+    "builds:import": "uv run --project backend python backend/builds.py import",
+    "deploy": "python3 deploy/cli.py deploy",
+    "rollback": "python3 deploy/cli.py rollback",
+    "server:status": "python3 deploy/cli.py status",
+    "server:versions": "python3 deploy/cli.py versions",
+    "server:logs": "python3 deploy/cli.py logs",
+    "server:backup": "python3 deploy/cli.py backup",
+    "server:admin": "python3 deploy/cli.py admin",
+    "server:check": "python3 deploy/cli.py check"
   }
 }

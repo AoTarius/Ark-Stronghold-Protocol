@@ -1,0 +1,16 @@
+# Reference for a fresh installation. Existing server uses 20-release.conf.
+[Unit]
+Description=Ark Stronghold Protocol
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/opt/ark-stronghold/current/backend
+ExecStart=/opt/ark-stronghold/current/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
