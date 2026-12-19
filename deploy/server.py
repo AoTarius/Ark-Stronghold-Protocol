@@ -1,9 +1,11 @@
 """Sent via SSH to Ubuntu, executed as ubuntu. No permanent helper installation."""
 import fcntl
+import hashlib
 import json
 import os
 import re
 import signal
+import shutil
 import socket
 import sqlite3
 import subprocess as sp
@@ -13,6 +15,7 @@ import time
 from contextlib import closing
 from datetime import datetime
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 ROOT = Path("/opt/ark-stronghold")
 CURRENT = ROOT / "current"
@@ -35,19 +38,87 @@ def log(message):
         print(line, file=out)
 
 
-def database():
-    return closing(sqlite3.connect(DB.as_uri() + "?mode=ro", uri=True, timeout=5))
+def database(path=None):
+    return closing(sqlite3.connect((path or DB).as_uri() + "?mode=ro", uri=True, timeout=5))
 
 
-def backup():
+def backup(prefix="before-release"):
     folder = SHARED / "data/backups"
     folder.mkdir(exist_ok=True, mode=0o700)
-    path = folder / datetime.now().strftime("before-release-%Y%m%d-%H%M%S-%f.db")
+    path = folder / datetime.now().strftime(prefix + "-%Y%m%d-%H%M%S-%f.db")
     path.touch(mode=0o600, exist_ok=False)
     with database() as source, closing(sqlite3.connect(path)) as dest:
         source.backup(dest)
         require(dest.execute("PRAGMA integrity_check").fetchall() == [("ok",)], "备份完整性检查失败")
     log("已备份并校验 " + str(path))
+    return path
+
+
+TABLES = {"builds": "玩法", "operators": "局内干员", "operator_catalog": "干员总表",
+          "equipment": "装备", "covenants": "盟约", "strategies": "策略",
+          "admins": "管理员", "versions": "资料版本", "change_logs": "操作记录"}
+
+
+def db_report(path):
+    with database(path) as db:
+        db.execute("BEGIN")
+        require(db.execute("PRAGMA integrity_check").fetchall() == [("ok",)], "数据库完整性检查失败")
+        require(db.execute("PRAGMA foreign_key_check").fetchone() is None, "数据库存在失效的外键引用")
+        definitions = db.execute("SELECT type,name,sql FROM sqlite_master ORDER BY type,name").fetchall()
+        return {
+            "version": db.execute("PRAGMA user_version").fetchone()[0],
+            "schema": hashlib.sha256(json.dumps(definitions).encode()).hexdigest(),
+            "counts": {table: db.execute(f"SELECT count(*) FROM {table}").fetchone()[0] for table in TABLES},
+            "enabled_admins": db.execute("SELECT count(*) FROM admins WHERE is_enabled=1").fetchone()[0],
+        }
+
+
+def compatible(source, live):
+    require(source["version"] == live["version"] > 0 and source["schema"] == live["schema"],
+            "数据库版本或表结构不同，已停止。请先核对数据库迁移。")
+    require(source["enabled_admins"] > 0 or not live["enabled_admins"], "本地没有可用管理员，已停止。")
+
+
+def restore_from(path):
+    # SQLite owns the write transaction and journal, including when restoring a backup.
+    with database(path) as src, closing(sqlite3.connect(DB.as_uri() + "?mode=rw", uri=True)) as dst:
+        src.backup(dst)
+
+
+def service(action):
+    sp.run(["sudo", "-n", "systemctl", action, SERVICE], check=True, timeout=90)
+
+
+def replace_database(release, digest, stream):
+    require(re.fullmatch("[0-9a-f]{64}", digest), "缺少快照校验值")
+    require((release / "data/database/stronghold.db").samefile(DB), "当前服务未使用共享数据库")
+    with TemporaryDirectory(dir=DB.parent) as tmp:
+        incoming = Path(tmp) / "incoming.db"
+        with incoming.open("xb") as out:
+            shutil.copyfileobj(stream, out)
+        require(hashlib.sha256(incoming.read_bytes()).hexdigest() == digest, "上传不完整，未替换数据库")
+        source = db_report(incoming)
+        compatible(source, db_report(DB))
+        check(release)
+        saved = None
+        try:
+            service("stop")
+            saved = backup("before-database")
+            compatible(source, db_report(saved))
+            restore_from(incoming)
+            require(db_report(DB) == source, "写入后校验失败")
+            service("start")
+            check(release)
+        except BaseException:
+            if saved:
+                service("stop")
+                restore_from(saved)
+                require(db_report(DB) == db_report(saved), "恢复校验失败，请检查备份 " + str(saved))
+            service("start")
+            check(release)
+            log("数据库同步失败，原库已保留或恢复")
+            raise
+        log("共享数据库已全量替换并验证，程序版本保持 " + release.name)
 
 
 def schema(release):
@@ -188,6 +259,12 @@ def main(action, version, commit):
             check(previous)
         elif action == "backup":
             backup()
+        elif action in ("database-report", "database-replace"):
+            validate(previous, previous)
+            if action == "database-report":
+                print(json.dumps(db_report(DB)))
+            else:
+                replace_database(previous, commit, sys.stdin.buffer)
         elif action in ("deploy", "rollback"):
             change(action, version, commit, previous)
         else:

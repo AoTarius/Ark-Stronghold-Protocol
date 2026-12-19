@@ -1,14 +1,20 @@
-"""Run from the Mac. Releases and shared images are uploaded separately."""
+"""Run from the Mac. Program, images and database are managed separately."""
 import argparse
+import hashlib
+import json
 import os
 import re
 import shlex
 import shutil
+import sqlite3
 import subprocess as sp
 import sys
 import tarfile
+from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
+
+import server
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -101,7 +107,7 @@ def build(commit, tmp):
     return archive
 
 
-def remote(action, version="", commit="", stream=sp.DEVNULL):
+def remote(action, version="", commit="", stream=sp.DEVNULL, capture=False):
     site = os.getenv("ARK_SITE_HOST")
     if not site:
         config = sp.check_output(["ssh", "-T", "-G", HOST], text=True, stdin=sp.DEVNULL)
@@ -109,14 +115,39 @@ def remote(action, version="", commit="", stream=sp.DEVNULL):
     if not re.fullmatch(r"[a-zA-Z0-9_.-]+", site):
         raise SystemExit("请用 ARK_SITE_HOST 指定站点域名或 IPv4 地址")
     command = shlex.join(["python3", "-c", (HERE / "server.py").read_text(), action, version, commit, site])
-    sp.run([*SSH, HOST, command], stdin=stream, check=True)
+    return sp.run([*SSH, HOST, command], stdin=stream, stdout=sp.PIPE if capture else None, check=True).stdout
+
+
+def sync_database(path, dry_run):
+    print(f"全量替换{'预览' if dry_run else ''}：Mac → {HOST} 的共享数据库", flush=True)
+    with TemporaryDirectory() as folder:
+        snapshot = Path(folder) / "local.db"
+        with server.database(path) as src, closing(sqlite3.connect(snapshot)) as dst:
+            src.backup(dst)
+        local = server.db_report(snapshot)
+        live = json.loads(remote("database-report", capture=True))
+        print(f"结构版本：本地 v{local['version']}，线上 v{live['version']}")
+        print("记录数（本地 / 线上，含停用记录）")
+        for table, label in server.TABLES.items():
+            print(f"  {label}  {local['counts'][table]} / {live['counts'][table]}")
+        server.compatible(local, live)
+        print("完整性、外键和表结构检查通过。数量相同也可能存在内容差异。")
+        if dry_run:
+            print("预览结束，未上传数据库、停服或更改线上数据。")
+            return
+        print("将短暂停服并备份原库。本地快照将覆盖线上所有数据，包括管理员账号、密码、草稿和操作记录。")
+        if not sys.stdin.isatty() or input(f"确认替换 {HOST} 的数据库请输入 REPLACE，其他输入取消：") != "REPLACE":
+            raise SystemExit("已取消，未上传数据库。")
+        digest = hashlib.sha256(snapshot.read_bytes()).hexdigest()
+        with snapshot.open("rb") as stream:
+            remote("database-replace", commit=digest, stream=stream)
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices="deploy rollback versions status backup admin logs check assets".split())
+    parser.add_argument("action", choices="deploy rollback versions status backup admin logs check assets database".split())
     parser.add_argument("version", nargs="?")
-    parser.add_argument("--dry-run", action="store_true", help="仅演练发布或预览素材同步")
+    parser.add_argument("--dry-run", action="store_true", help="仅演练发布或预览素材、数据库同步")
     args = parser.parse_args()
     action, version = args.action, args.version
     if os.environ.get("npm_config_dry_run") == "true":
@@ -130,9 +161,11 @@ def main():
             parser.error("请指定版本，例如 npm run " + action + " -- v1.0.1")
     elif version:
         parser.error("此命令无需版本号")
-    if args.dry_run and action not in ("deploy", "assets"):
-        parser.error("--dry-run 仅用于 deploy 或 assets")
-    if action == "assets":
+    if args.dry_run and action not in ("deploy", "assets", "database"):
+        parser.error("--dry-run 仅用于 deploy、assets 或 database")
+    if action == "database":
+        sync_database(ROOT / "data/database/stronghold.db", args.dry_run)
+    elif action == "assets":
         sync_assets(ROOT / "assets", HOST + ":/opt/ark-stronghold/shared/assets/", args.dry_run)
     elif action == "admin":
         print("保持窗口开启，在浏览器访问 http://127.0.0.1:18000/admin/ ，按 Ctrl+C 退出。", flush=True)
@@ -158,5 +191,7 @@ if __name__ == "__main__":
         main()
     except KeyboardInterrupt:
         sys.exit(130)
+    except (RuntimeError, sqlite3.Error, OSError, ValueError) as error:
+        sys.exit(f"检查失败：{error}")
     except sp.CalledProcessError as error:
         sys.exit(f"命令未完成（退出码 {error.returncode}）。请检查上方输出，切换后可用 npm run server:status 核实。")
