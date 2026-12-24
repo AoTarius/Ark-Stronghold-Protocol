@@ -140,14 +140,36 @@ def validate(release, previous):
             "数据库结构或迁移文件有变化，已停止。请单独安排数据库迁移。")
 
 
-def fetch(port, path, proxy=False, expected=200):
-    cmd = ["curl", "--noproxy", "*", "-sS", "--max-time", "5", "-w", "\n%{http_code}"]
-    if proxy:
-        cmd += ["-H", "Host: " + SITE]
-    result = sp.check_output(cmd + [f"http://127.0.0.1:{port}{path}"])
-    body, code = result.rsplit(b"\n", 1)
-    require(int(code) == expected, f"{path} 返回 {code.decode()}，预期 {expected}")
+def fetch(port, path, *, expected=200, redirect=None):
+    cmd = ["curl", "--disable", "--noproxy", "*", "-sS", "--max-time", "5",
+           "-w", "\n%{http_code}\n%{redirect_url}"]
+    if port in (80, 443):
+        # 只把连接指向本机，保留真实站点名称用于 Host 和 TLS 证书校验。
+        scheme = "https" if port == 443 else "http"
+        cmd += ["--connect-to", f"{SITE}:{port}:127.0.0.1:{port}"]
+        url = f"{scheme}://{SITE}{path}"
+    else:
+        url = f"http://127.0.0.1:{port}{path}"
+    body, code, target = sp.check_output(cmd + [url]).rsplit(b"\n", 2)
+    require(int(code) == expected, f"端口 {port} {path} 返回 {code.decode()}，预期 {expected}")
+    if redirect is not None:
+        require(target == redirect.encode(), f"{path} 未跳转到预期的 HTTPS 地址")
     return body
+
+
+def check_nginx(release):
+    for path in ("/", "/api/planner/options", "/builds/1?from=check"):
+        fetch(80, path, expected=308, redirect=f"https://{SITE}{path}")
+    require(fetch(443, "/") == (release / "frontend/dist/index.html").read_bytes(), "HTTPS 玩家端页面不匹配")
+    check_options(443)
+    for port in (80, 443):
+        for path in ("/admin/", "/api/admin", "/docs", "/redoc", "/openapi.json"):
+            fetch(port, path, expected=404)
+
+
+def check_options(port):
+    options = json.loads(fetch(port, "/api/planner/options"))
+    require("covenants" in options and "strategies" in options, "推荐接口响应异常")
 
 
 def check(release, port=8000, process=None):
@@ -161,15 +183,12 @@ def check(release, port=8000, process=None):
             time.sleep(0.2)
     for path, folder in (("/", "frontend"), ("/admin/", "admin")):
         require(fetch(port, path) == (release / folder / "dist/index.html").read_bytes(), path + " 页面不匹配")
-    options = json.loads(fetch(port, "/api/planner/options"))
-    require("covenants" in options and "strategies" in options, "推荐接口响应异常")
+    check_options(port)
     if not process:
         pid = sp.check_output(["systemctl", "show", SERVICE, "-p", "MainPID", "--value"], text=True).strip()
         require(Path(f"/proc/{pid}/cwd").resolve() == release / "backend", "运行进程与 current 不一致")
-        fetch(80, "/", True)
-        fetch(80, "/api/planner/options", True)
-        for path in ("/admin/", "/api/admin"):
-            fetch(80, path, True, 404)
+        check_nginx(release)
+        print("Nginx HTTP 跳转、HTTPS 证书、页面、推荐接口和访问限制验证通过", flush=True)
     print(f"{release.name} 端口 {port} 验证通过", flush=True)
 
 

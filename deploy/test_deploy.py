@@ -12,6 +12,49 @@ import cli
 import server
 
 
+@patch.object(server, "SITE", "192.0.2.1")
+class HealthCheckTest(unittest.TestCase):
+    @patch("server.sp.check_output")
+    def test_https_verifies_public_identity_on_loopback(self, output):
+        output.return_value = b"index\n\n200\n"
+        self.assertEqual(server.fetch(443, "/"), b"index\n")
+        cmd = output.call_args.args[0]
+        self.assertEqual(cmd[-1], "https://192.0.2.1/")
+        self.assertIn("192.0.2.1:443:127.0.0.1:443", cmd)
+        self.assertTrue(set(cmd).isdisjoint({"-k", "--insecure", "--location", "-L"}))
+
+    @patch("server.sp.check_output")
+    def test_http_requires_exact_redirect_including_query(self, output):
+        path = "/builds/1?from=check"
+        url = "https://192.0.2.1" + path
+        for reply in (b"\n200\n", b"\n308\nhttps://192.0.2.1/builds/1", b"\n308\nhttps://other.test/"):
+            output.return_value = reply
+            with self.assertRaises(RuntimeError):
+                server.fetch(80, path, expected=308, redirect=url)
+        output.return_value = b"\n308\n" + url.encode()
+        server.fetch(80, path, expected=308, redirect=url)
+        self.assertEqual(output.call_args.args[0][-1], "http://192.0.2.1" + path)
+
+    @patch("server.sp.check_output", return_value=b"ok\n200\n")
+    def test_backend_and_preview_still_use_local_http(self, output):
+        for port in (8000, 18081):
+            server.fetch(port, "/admin/")
+            self.assertEqual(output.call_args.args[0][-1], f"http://127.0.0.1:{port}/admin/")
+
+    @patch("server.fetch")
+    def test_management_and_docs_blocked_on_both_ports(self, fetch):
+        fetch.side_effect = lambda port, path, **kw: (
+            b'{"covenants":[],"strategies":[]}' if path == "/api/planner/options" else b"home")
+        with tempfile.TemporaryDirectory() as folder:
+            release = Path(folder)
+            (release / "frontend/dist").mkdir(parents=True)
+            (release / "frontend/dist/index.html").write_bytes(b"home")
+            server.check_nginx(release)
+        for port in (80, 443):
+            for path in ("/admin/", "/api/admin", "/docs", "/redoc", "/openapi.json"):
+                fetch.assert_any_call(port, path, expected=404)
+
+
 class DeploymentTest(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()

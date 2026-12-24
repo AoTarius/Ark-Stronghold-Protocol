@@ -39,7 +39,9 @@ npm run server:versions
 npm run server:check
 ```
 
-看到「验证通过」说明运行进程、玩家端、管理端、推荐接口和服务器上的 Nginx 检查通过。检查还会确认公网入口对管理页面和管理接口返回 404。最后用手机流量打开网站，实际点一次推荐、查看一张图鉴图片，确认外网也能用。
+看到「验证通过」表示程序与当前版本一致，Nginx 的 HTTP 跳转、HTTPS 证书、玩家端页面、推荐接口和访问限制通过了服务器本机检查。脚本用站点的公网 IP 或域名校验证书，通过回环地址连接 Nginx。云防火墙和公网连通性还需从外网验证。
+
+在电脑上用旧的 HTTP 分享链接打开玩法，确认浏览器自动转到同一条 HTTPS 地址。用新版桌面 Chrome 或 Edge 点击「悬浮窗」，再关闭小窗确认主页面恢复。
 
 **第一次使用，做到这里就可以了。** 以下按你要做的事情选择操作。
 
@@ -230,6 +232,69 @@ npm run server:logs
 ```
 
 这里显示最近 50 条应用日志，并继续显示新日志。按 `Ctrl + C` 退出查看。查看发布历史可在 Mac 运行 `ssh lighthouse 'tail -n 20 /opt/ark-stronghold/logs/deploy.log'`。
+
+## HTTPS 和证书维护
+
+日常发布、回滚和数据库同步的命令保持不变。使用包含新版健康检查的工作区执行命令，即使回滚到旧版程序也不要切回旧版部署脚本。旧脚本要求 HTTP 首页返回 200，遇到 308 会误判发布失败。发布包和程序回滚都不会改动 Nginx 或证书。
+
+### 哪些请求会跳转？
+
+| 入口 | 预期行为 |
+|---|---|
+| 公网 HTTP 80 | 玩家页面、图片和业务接口返回 308，跳转到固定站点的 HTTPS 地址，保留路径和查询参数 |
+| 公网 HTTPS 443 | Nginx 加载公网 IP 证书，再转发给本机 FastAPI |
+| 两个公网入口 | `/admin`、`/api/admin`、`/docs`、`/redoc`、`/openapi.json` 直接返回 404 |
+| HTTP 的 `/.well-known/acme-challenge/` | 直接读取验证文件，文件不存在时返回 404。请持续放行 TCP 80 和 443 |
+| 本机 8000 和试运行端口 18081 | 继续使用内部 HTTP。管理端仍通过 `npm run server:admin` 访问 |
+
+### 如何检查续期？
+
+[Let's Encrypt 的公网 IP 证书](https://letsencrypt.org/2026/03/11/shorter-certs-certbot)有效期约 6 天。服务器上的 Snap 定时器每天安排两次检查，按需续期。下列命令在 Mac 终端运行。
+
+```sh
+ssh lighthouse 'sudo /snap/bin/certbot certificates'
+ssh lighthouse 'systemctl is-enabled snap.certbot.renew.timer && systemctl list-timers snap.certbot.renew.timer'
+ssh lighthouse 'sudo journalctl -u snap.certbot.renew.service -n 30 --no-pager'
+ssh lighthouse 'sudo journalctl -t ark-certbot -n 10 --no-pager'
+```
+
+证书详情中的 `Expiry Date` 为到期时间。若定时器停用、续期失败或证书临近过期，尽快检查 80 端口、验证目录和 `/var/log/letsencrypt/letsencrypt.log`。修复后可运行以下演练。演练使用测试环境，保留正式证书，并实际触发重载钩子。
+
+```sh
+ssh lighthouse 'sudo /snap/bin/certbot renew --dry-run --run-deploy-hooks --no-random-sleep-on-renew'
+npm run server:check
+```
+
+检查模拟续期成功消息和 `ark-certbot` 重载日志。若证书已到续期时间，执行 `ssh lighthouse 'sudo /snap/bin/certbot renew'`，再核对到期时间。若证书已更新但重载失败，修复配置后执行 `ssh lighthouse 'sudo nginx -t && sudo systemctl reload nginx'`。
+
+### 重建站点或更换公网 IP
+
+以下是现有 Ubuntu 服务器的恢复步骤。先备份 `/etc/nginx/sites-available/ark-stronghold` 和旧钩子。不要提交证书或私钥。使用 `ssh lighthouse` 登录服务器，设置 `IP` 为真实公网 IPv4，示例地址不可直接使用。
+
+1. 安装支持 IP Webroot 的 Certbot 5.4 或更新版本。当前使用 `sudo snap install --classic certbot`。创建目录 `sudo install -d -m 0755 /var/www/letsencrypt/.well-known/acme-challenge`。
+2. 首次签发前，在 HTTP 站点中加入 [Nginx 模板](templates/nginx.conf) 的 ACME 验证位置，保留已有管理端限制。证书就绪前不要引用尚不存在的证书文件。每次改动后执行 `sudo nginx -t && sudo systemctl reload nginx`。
+3. 先测试签发，成功后去掉 `--dry-run` 正式申请。首次注册按提示确认协议。
+
+```sh
+IP=192.0.2.1
+sudo /snap/bin/certbot certonly --dry-run --preferred-profile shortlived --webroot -w /var/www/letsencrypt --ip-address "$IP"
+```
+
+4. 用实际 IP 替换模板中所有示例地址，核对 `certbot certificates` 给出的证书和私钥路径。确认 443 没有其他默认站点后，启用完整模板，检查并平滑重载 Nginx。
+5. 核对 `/etc/letsencrypt/renewal-hooks/deploy/ark-stronghold-nginx`。该脚本由 root 持有，权限 0750。示例中的证书目录也要替换成实际路径。
+
+```sh
+#!/bin/sh
+set -eu
+[ "${RENEWED_LINEAGE:-}" = "/etc/letsencrypt/live/192.0.2.1" ] || exit 0
+/usr/sbin/nginx -t
+/usr/bin/systemctl reload nginx
+/usr/bin/logger -t ark-certbot 'Renewal deploy hook reloaded nginx'
+```
+
+6. 确认定时器已启用，执行上面的续期演练和公网验证。公网 IP 改变时也要更新 Mac 上的 SSH 别名及可能设置的 `ARK_SITE_HOST`。
+
+如需撤销跳转，先备份当前配置，再用 `/var/backups/ark-stronghold/pre-redirect-*/ark-stronghold` 中核对过的双协议配置恢复站点，执行 `sudo nginx -t && sudo systemctl reload nginx`。308 可能被浏览器缓存，可用 curl 核实。恢复双协议后新版检查会报告缺少跳转，重新启用跳转并通过检查后再发布。
 
 ## 想了解原理时再看
 
