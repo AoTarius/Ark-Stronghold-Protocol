@@ -7,8 +7,8 @@ import OperatorBook from './OperatorBook.vue'
 import CatalogList from './CatalogList.vue'
 import CatalogDetail from './CatalogDetail.vue'
 import { catalogCards } from './catalog'
-import { books, matchBook, operatorBook } from './routes'
-import type { Directory } from './types'
+import { books, matchBook, operatorBook } from './catalog.navigation'
+import type { Directory } from './catalog.types'
 import './catalog.css'
 
 const props=defineProps<{path:string}>()

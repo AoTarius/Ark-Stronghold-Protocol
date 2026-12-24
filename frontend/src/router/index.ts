@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory, onBeforeRouteLeave } from 'vue-router'
 import { routes } from './routes'
-import { matchBook } from '../features/catalog/routes'
-import type { PlannerSnapshot } from '../features/planner/types'
+import { matchBook } from '../features/catalog/catalog.navigation'
+import type { PlannerSnapshot } from '../features/planner/planner.types'
 
 type PlannerHistory = PlannerSnapshot & { id?: number; y: number }
 

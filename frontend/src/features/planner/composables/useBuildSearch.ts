@@ -1,5 +1,5 @@
 import { computed, ref, type Ref } from 'vue'
-import type { BuildSort, BuildSummary } from '../types'
+import type { BuildSort, BuildSummary } from '../planner.types'
 
 export function useBuildSearch(builds: Readonly<Ref<BuildSummary[]>>) {
   const buildSearch = ref('')

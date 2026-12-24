@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ChevronRight } from 'lucide-vue-next'
 import { roman } from './catalog'
-import type { Card } from './types'
+import type { Card } from './catalog.types'
 
 defineProps<{item:Card; base:string}>()
 </script>

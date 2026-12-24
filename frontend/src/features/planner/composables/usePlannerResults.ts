@@ -1,6 +1,6 @@
 import { computed, ref, type Ref } from 'vue'
 import { getPlannerOptions, getRecommendations } from '../planner.api.ts'
-import type { PlannerOptions, PlannerPayload, PlannerResult } from '../types'
+import type { PlannerOptions, PlannerPayload, PlannerResult } from '../planner.types'
 
 export function usePlannerResults(payload: Readonly<Ref<PlannerPayload>>) {
   const options = ref<PlannerOptions>({ covenants: [], strategies: [] })

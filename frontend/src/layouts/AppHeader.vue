@@ -2,7 +2,7 @@
 import { Crosshair, Settings2 } from 'lucide-vue-next'
 import HelpDialog from '../components/HelpDialog.vue'
 import ReleaseNotes from '../components/ReleaseNotes.vue'
-import { books } from '../features/catalog/routes'
+import { books } from '../features/catalog/catalog.navigation'
 
 const adminUrl = import.meta.env.DEV ? 'http://localhost:5174/admin/' : '/admin/'
 </script>

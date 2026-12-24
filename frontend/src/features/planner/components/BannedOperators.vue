@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Users } from 'lucide-vue-next'
-import type { BannedGroup } from '../types'
+import type { BannedGroup } from '../planner.types'
 
 defineProps<{ count: number; groups: BannedGroup[] }>()
 </script>

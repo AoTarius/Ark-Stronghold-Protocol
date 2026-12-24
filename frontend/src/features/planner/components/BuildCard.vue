@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ArrowUpRight, Ban, ChevronRight } from 'lucide-vue-next'
-import type { BuildSummary } from '../types'
+import type { BuildSummary } from '../planner.types'
 
 defineProps<{ build: BuildSummary }>()
 </script>

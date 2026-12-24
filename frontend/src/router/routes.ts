@@ -16,7 +16,7 @@ export const routes: RouteRecordRaw[] = [
     path: '/builds/:id(\\d+)',
     name: 'build',
     props: true,
-    component: () => import('../BuildDetail.vue')
+    component: () => import('../features/build-detail/BuildDetailPage.vue')
   },
   {
     path: '/operators/:id(\\d+)?',

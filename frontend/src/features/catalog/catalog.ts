@@ -1,4 +1,4 @@
-import type { Card, Catalog } from './types'
+import type { Card, Catalog } from './catalog.types'
 
 export const roman = ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ']
 

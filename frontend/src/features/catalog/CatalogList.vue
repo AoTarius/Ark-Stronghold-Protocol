@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { RotateCcw, Search } from 'lucide-vue-next'
 import CatalogCard from './CatalogCard.vue'
-import type { Card } from './types'
+import type { Card } from './catalog.types'
 
 const props=defineProps<{base:string; title:string; cards:Card[]}>()
 const filters=defineModel<{group:string; search:string}>('filters',{required:true})

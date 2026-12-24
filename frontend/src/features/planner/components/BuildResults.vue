@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { Crosshair, Search } from 'lucide-vue-next'
 import BuildCard from './BuildCard.vue'
-import type { BuildSort, BuildSummary } from '../types'
+import type { BuildSort, BuildSummary } from '../planner.types'
 
 defineProps<{
   sortedBuilds: BuildSummary[]

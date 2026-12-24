@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { usePlannerFilters } from './composables/usePlannerFilters.ts'
 import { usePlannerResults } from './composables/usePlannerResults.ts'
-import type { PlannerSnapshot } from './types'
+import type { PlannerSnapshot } from './planner.types'
 
 type Selection = Pick<PlannerSnapshot, 'bans' | 'prefs' | 'tab' | 'mode'>
 

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { ArrowLeft, ArrowUpRight, Ban, BookOpen, ChevronRight, Layers, RotateCcw, Search, Shield, Swords, X } from 'lucide-vue-next'
-import { assistPath, operatorBook, operatorTabs } from './routes'
+import { assistPath, operatorBook, operatorTabs } from './catalog.navigation'
 import { roman } from './catalog'
-import type { Directory, Operator } from './types'
+import type { Directory, Operator } from './catalog.types'
 
 import { previousPath } from '../../router'
 import { usePlannerStore } from '../planner/planner.store'

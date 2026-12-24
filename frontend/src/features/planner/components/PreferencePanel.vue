@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { Check, ChevronDown, Search, SlidersHorizontal, ThumbsDown, ThumbsUp, X } from 'lucide-vue-next'
 import type { Item } from '@ark/shared'
-import type { Preferences, PreferenceMode, PreferenceTab } from '../types'
+import type { Preferences, PreferenceMode, PreferenceTab } from '../planner.types'
 
 const props = defineProps<{
   core: Item[]

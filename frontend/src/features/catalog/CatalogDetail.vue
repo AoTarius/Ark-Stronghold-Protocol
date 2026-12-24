@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { ArrowLeft, ArrowUpRight, Ban, Shield } from 'lucide-vue-next'
-import { operatorBook } from './routes'
+import { operatorBook } from './catalog.navigation'
 import { roman } from './catalog'
-import type { Card, Operator } from './types'
+import type { Card, Operator } from './catalog.types'
 
 import { usePlannerStore } from '../planner/planner.store'
 

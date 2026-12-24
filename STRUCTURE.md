@@ -45,16 +45,16 @@ Ark-Stronghold-Protocol/
 
 ### 页面与数据流
 
-[App.vue](frontend/src/App.vue) 处理页面跳转和浏览器历史。玩家端在 [main.ts](frontend/src/main.ts) 注册 Pinia，推荐页、玩法详情和图鉴共用[当局推荐状态](frontend/src/features/planner/planner.store.ts)。[AppHeader.vue](frontend/src/layouts/AppHeader.vue) 展示顶部导航，组合更新日志和[使用说明](frontend/src/components/HelpDialog.vue)弹窗。图鉴代码集中在 [frontend/src/features/catalog/](frontend/src/features/catalog/)。
+[App.vue](frontend/src/App.vue) 通过 RouterView 展示当前页面。[routes.ts](frontend/src/router/routes.ts) 定义页面路由，[router/index.ts](frontend/src/router/index.ts) 管理导航和历史快照。玩家端在 [main.ts](frontend/src/main.ts) 注册 Vue Router 和 Pinia，推荐页、玩法详情和图鉴共用[当局推荐状态](frontend/src/features/planner/planner.store.ts)。[AppHeader.vue](frontend/src/layouts/AppHeader.vue) 展示顶部导航，组合更新日志和[使用说明](frontend/src/components/HelpDialog.vue)弹窗。图鉴代码集中在 [frontend/src/features/catalog/](frontend/src/features/catalog/)。
 
 | 文件 | 职责 |
 |---|---|
-| [routes.ts](frontend/src/features/catalog/routes.ts) | 导航名称、图标、列表路径、外援子路径和匹配规则 |
+| [catalog.navigation.ts](frontend/src/features/catalog/catalog.navigation.ts) | 导航名称、图标、列表路径、外援子路径和匹配规则 |
 | [CatalogPage.vue](frontend/src/features/catalog/CatalogPage.vue) | 加载和刷新图鉴，处理失败重试、页面切换与各类卡片的筛选状态 |
 | [OperatorBook.vue](frontend/src/features/catalog/OperatorBook.vue) | 局内干员和外援的专用筛选、列表、详情及关联玩法 |
 | [CatalogList.vue](frontend/src/features/catalog/CatalogList.vue)、[CatalogCard.vue](frontend/src/features/catalog/CatalogCard.vue) | 装备、策略和盟约共用的分组、搜索与卡片 |
 | [CatalogDetail.vue](frontend/src/features/catalog/CatalogDetail.vue) | 共用详情分段、资料链接和盟约成员跳转 |
-| [types.ts](frontend/src/features/catalog/types.ts)、[catalog.ts](frontend/src/features/catalog/catalog.ts) | 响应及卡片类型、各类别字段到展示内容的转换 |
+| [catalog.types.ts](frontend/src/features/catalog/catalog.types.ts)、[catalog.ts](frontend/src/features/catalog/catalog.ts) | 响应及卡片类型、各类别字段到展示内容的转换 |
 | [catalog.css](frontend/src/features/catalog/catalog.css) | 限定在 `.book` 下的布局、标题、卡片样式和响应式规则 |
 
 各列表路径追加 `/{id}` 即为详情页。开发时由 Vite 提供页面，生产构建由 [main.py](backend/app/main.py) 为列表和详情返回同一个玩家端入口。新增路径时需同时检查前端导航与后端直达路由，否则站内跳转可用时，刷新仍可能返回 404。
@@ -73,7 +73,7 @@ Ark-Stronghold-Protocol/
 
 以下是建议的拆分时机，目录树仍以上方现状为准。
 
-- **再增加图鉴时**，先在 `routes.ts` 注册入口，在 `types.ts` 和 `catalog.ts` 补充类型与字段映射。符合现有卡片结构时直接复用列表和详情组件。同步补齐后端查询、直达路由和测试。仅两端都使用的类型和样式进入 `shared/`。
+- **再增加图鉴时**，先在 `catalog.navigation.ts` 添加导航入口，在 `router/routes.ts` 注册页面路由，在 `catalog.types.ts` 和 `catalog.ts` 补充类型与字段映射。符合现有卡片结构时直接复用列表和详情组件。同步补齐后端查询、直达路由和测试。仅两端都使用的类型和样式进入 `shared/`。
 - **增加后端查询时**，可先把 `operators.py` 中的图鉴查询移到 `services/catalog.py`，保留现有公开路径和响应字段。若图鉴数据增长导致首次加载或焦点刷新变慢，再按类别拆接口，保留盟约到干员的关联查询。
 - **修改管理端时**，玩法相关组件可随功能变更归入 `admin/src/features/builds/`。当前基础数据编辑、校验与发布集中在 [management.py](backend/app/api/admin/management.py)，若其他入口也需要发布逻辑，可沿用玩法交换的做法提取服务。
 
@@ -105,7 +105,7 @@ Ark-Stronghold-Protocol/
 
 ### 先筛选，再排序
 
-[PlannerPage.vue](frontend/src/features/planner/PlannerPage.vue) 组合 Ban 位选择器、被禁干员列表、偏好面板和推荐结果。搜索词、排序和面板展开状态由页面维护。切换页面时保留推荐页实例，由 App.vue 保存浏览器历史和滚动位置。
+[PlannerPage.vue](frontend/src/features/planner/PlannerPage.vue) 组合 Ban 位选择器、被禁干员列表、偏好面板和推荐结果。搜索词、排序和面板展开状态由页面维护。切换页面时保留推荐页实例，由路由模块管理历史快照和滚动位置。
 
 [planner.store.ts](frontend/src/features/planner/planner.store.ts) 组合筛选和推荐请求逻辑，管理 Ban 位、偏好、基础选项、推荐结果和请求状态。玩法详情直接读取 Ban 位，干员图鉴和盟约详情读取去重后的被禁干员 ID。刷新图鉴时按需恢复禁用名单，首次进入推荐页再加载选项。历史快照只保存选择和页面状态，不保存接口结果。通过分享链接在新标签页打开玩法时不会带入当局选择。
 
@@ -115,7 +115,9 @@ Ark-Stronghold-Protocol/
 
 在仓库根目录运行 `npm run test:frontend` 可验证上述逻辑，测试用例见 [frontend/tests](frontend/tests/)。
 
-[BuildCard.vue](frontend/src/features/planner/components/BuildCard.vue) 接收单条[玩法摘要](frontend/src/features/planner/types.ts)，展示阵容和攻略来源。点击详情链接时，卡片把鼠标事件和玩法 ID 交给 App.vue 处理，以保留新标签页打开和返回列表时的焦点恢复行为。
+[BuildCard.vue](frontend/src/features/planner/components/BuildCard.vue) 接收单条[玩法摘要](frontend/src/features/planner/planner.types.ts)，展示阵容和攻略来源。详情链接使用 RouterLink，支持新标签页打开。返回列表时由推荐页恢复卡片焦点。
+
+[BuildDetailPage.vue](frontend/src/features/build-detail/BuildDetailPage.vue) 组合玩法说明、推荐配置和阶段阵容。详情模块在 [buildDetail.types.ts](frontend/src/features/build-detail/buildDetail.types.ts) 定义类型，在 [buildDetail.api.ts](frontend/src/features/build-detail/buildDetail.api.ts) 封装请求。详情页和悬浮窗共用 [StagePanel.vue](frontend/src/features/build-detail/components/StagePanel.vue)。
 
 1. Ban 位选择器只列出已启用且允许被禁用的盟约（`is_enabled = 1` 且 `is_bannable = 1`）。后端按相同条件校验输入。不能被 Ban 的盟约仍参与干员归属判定。
 2. 从已启用的干员中，根据当局 Ban 位和 `operator_covenants` 推算可用干员池。干员表不保存单独的 Ban 规则或当局禁用状态。

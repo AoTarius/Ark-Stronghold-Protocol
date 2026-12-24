@@ -1,5 +1,5 @@
 import { computed, reactive, ref, type Ref } from 'vue'
-import type { PlannerPayload, Preferences, PreferenceMode, PreferenceTab } from '../types'
+import type { PlannerPayload, Preferences, PreferenceMode, PreferenceTab } from '../planner.types'
 
 export function usePlannerFilters(bans: Ref<number[]>) {
   const prefs = reactive<Preferences>({ covenants: { yes: [], no: [] }, strategies: { yes: [], no: [] } })

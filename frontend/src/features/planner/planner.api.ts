@@ -1,5 +1,5 @@
 import { api } from '@ark/shared'
-import type { PlannerOptions, PlannerPayload, PlannerResult } from './types'
+import type { PlannerOptions, PlannerPayload, PlannerResult } from './planner.types'
 
 export function getPlannerOptions(): Promise<PlannerOptions> {
   return api('planner/options')
