@@ -1,23 +1,23 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import BanSelector from './components/BanSelector.vue'
 import BannedOperators from './components/BannedOperators.vue'
 import PreferencePanel from './components/PreferencePanel.vue'
 import BuildResults from './components/BuildResults.vue'
 import type { PlannerSnapshot } from './types'
-import { usePlannerFilters } from './composables/usePlannerFilters'
-import { usePlannerResults } from './composables/usePlannerResults'
+import { storeToRefs } from 'pinia'
+import { usePlannerStore } from './planner.store'
 import { useBuildSearch } from './composables/useBuildSearch'
 
 const props = defineProps<{ active: boolean }>()
-const emit = defineEmits<{ open: [event: MouseEvent, id: number]; restricted: [ids: Set<number>] }>()
-const bans = defineModel<number[]>('bans', { required: true })
+const emit = defineEmits<{ open: [event: MouseEvent, id: number] }>()
+const planner = usePlannerStore()
 const results = ref<InstanceType<typeof BuildResults>>()
 const showBans = ref(false)
 const expanded = ref(false)
 const search = ref('')
-const { prefs, tab, mode, payload, ban, prefer, resetFilters } = usePlannerFilters(bans)
-const { covenants, strategies, result, restricted, ready, busy, error, load, update } = usePlannerResults(payload)
+const { bans, prefs, tab, mode, payload, covenants, strategies, result, ready, busy, error } = storeToRefs(planner)
+const { ban, prefer, resetFilters, load, update } = planner
 const { buildSearch, sort, sortedBuilds } = useBuildSearch(computed(() => result.value.builds))
 
 const core = computed(() => covenants.value.filter(item => item.type === 'core'))
@@ -33,7 +33,6 @@ function reset() {
   sort.value = 'recommended'
 }
 
-watch(restricted, ids => emit('restricted', ids))
 watch(payload, () => {
   if (ready.value && props.active) update()
 })
@@ -48,42 +47,29 @@ function openBuild(event: MouseEvent, id: number) {
   emit('open', event, id)
 }
 
-// 浏览器历史只能保存普通数据，不能保存 Vue 的响应式代理。
 function snapshot(): PlannerSnapshot {
-  return JSON.parse(JSON.stringify({
-    bans: bans.value, prefs, tab: tab.value, mode: mode.value, search: search.value,
-    buildSearch: buildSearch.value, sort: sort.value, showBans: showBans.value, expanded: expanded.value
-  }))
+  return {
+    ...planner.selection(), search: search.value, buildSearch: buildSearch.value,
+    sort: sort.value, showBans: showBans.value, expanded: expanded.value
+  }
 }
 
-// 推荐页通过 v-show 保留实例，只有首次进入或刷新后才需要还原筛选条件。
 async function restore(saved?: PlannerSnapshot) {
   if (ready.value) return
   if (saved) {
-    bans.value = saved.bans
-    Object.assign(prefs, saved.prefs)
-    tab.value = saved.tab
-    mode.value = saved.mode
     search.value = saved.search
     buildSearch.value = saved.buildSearch ?? ''
     showBans.value = saved.showBans ?? false
     expanded.value = saved.expanded ?? false
     sort.value = saved.sort ?? 'recommended'
   }
-  await load()
-}
-
-async function restoreCatalogBans(saved?: PlannerSnapshot) {
-  if (ready.value || !saved?.bans.length) return
-  bans.value = saved.bans
-  await nextTick()
-  await update()
+  await planner.restore(saved)
 }
 
 function focusBuild(id: number) {
   results.value?.focusBuild(id)
 }
-defineExpose({ snapshot, restore, restoreCatalogBans, focusBuild })
+defineExpose({ snapshot, restore, focusBuild })
 </script>
 
 <template>

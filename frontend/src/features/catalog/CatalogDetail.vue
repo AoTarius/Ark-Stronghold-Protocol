@@ -5,8 +5,11 @@ import { operatorBook } from './routes'
 import { roman } from './catalog'
 import type { Card, Operator, Visit } from './types'
 
+import { usePlannerStore } from '../planner/planner.store'
+
+const planner = usePlannerStore()
 const props=defineProps<{
-  base:string; title:string; entry?:Card; operators:Operator[]; restricted:Set<number>; visit:Visit
+  base:string; title:string; entry?:Card; operators:Operator[]; visit:Visit
 }>()
 const emit=defineEmits<{back:[]}>()
 const members=computed(()=>props.operators.filter(o=>props.entry && o.covenant_ids?.includes(props.entry.id)))
@@ -31,7 +34,7 @@ const members=computed(()=>props.operators.filter(o=>props.entry && o.covenant_i
         <a v-for="op in members" :key="op.id" :href="operatorBook.path+'/'+op.id" @click="visit($event,operatorBook.path+'/'+op.id)">
           <img :src="'/assets/'+op.icon_path" alt="">
           <div>{{op.name}}<div class="muted">{{roman[op.tier!]}} 阶 · {{op.profession}}</div></div>
-          <Ban v-if="restricted.has(op.id)" class="blocked" aria-label="本局已禁用"/>
+          <Ban v-if="planner.restricted.has(op.id)" class="blocked" aria-label="本局已禁用"/>
         </a>
       </div>
     </article>

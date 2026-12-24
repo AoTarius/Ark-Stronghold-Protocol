@@ -9,7 +9,7 @@ import { books, matchBook, operatorBook } from './routes'
 import type { Directory } from './types'
 import './catalog.css'
 
-const props=defineProps<{path:string; restricted:Set<number>}>()
+const props=defineProps<{path:string}>()
 const emit=defineEmits<{visit:[path:string]; back:[path:string]}>()
 const data=ref<Directory>()
 const failed=ref(false)
@@ -47,10 +47,10 @@ onUnmounted(()=>window.removeEventListener('focus',load))
   <div v-else-if="!data" class="empty" role="status">正在加载{{book?.name||operatorBook.name}}…</div>
   <template v-else>
     <!-- 跨图鉴保留普通／精锐开关，筛选条件由干员页按路径重置。 -->
-    <OperatorBook :path="path" :data="data" :restricted="restricted" :visit="visit" @back="emit('back',$event)" />
+    <OperatorBook :path="path" :data="data" :visit="visit" @back="emit('back',$event)" />
     <template v-if="book && book!==operatorBook">
       <CatalogDetail v-if="path!==base" :base="base" :title="book.name" :entry="entry"
-        :operators="data.operators" :restricted="restricted" :visit="visit" @back="emit('back',base)" />
+        :operators="data.operators" :visit="visit" @back="emit('back',base)" />
       <CatalogList v-else :base="base" :title="book.name" :cards="cards" :visit="visit"
         v-model:filters="savedFilters[base]" />
     </template>

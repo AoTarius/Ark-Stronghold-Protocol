@@ -45,7 +45,7 @@ Ark-Stronghold-Protocol/
 
 ### 页面与数据流
 
-[App.vue](frontend/src/App.vue) 处理页面跳转、浏览器历史和 Ban 状态。[AppHeader.vue](frontend/src/layouts/AppHeader.vue) 展示顶部导航，组合更新日志和[使用说明](frontend/src/components/HelpDialog.vue)弹窗。图鉴代码集中在 [frontend/src/features/catalog/](frontend/src/features/catalog/)。
+[App.vue](frontend/src/App.vue) 处理页面跳转和浏览器历史。玩家端在 [main.ts](frontend/src/main.ts) 注册 Pinia，推荐页、玩法详情和图鉴共用[当局推荐状态](frontend/src/features/planner/planner.store.ts)。[AppHeader.vue](frontend/src/layouts/AppHeader.vue) 展示顶部导航，组合更新日志和[使用说明](frontend/src/components/HelpDialog.vue)弹窗。图鉴代码集中在 [frontend/src/features/catalog/](frontend/src/features/catalog/)。
 
 | 文件 | 职责 |
 |---|---|
@@ -105,7 +105,9 @@ Ark-Stronghold-Protocol/
 
 ### 先筛选，再排序
 
-[PlannerPage.vue](frontend/src/features/planner/PlannerPage.vue) 组合 Ban 位选择器、被禁干员列表、偏好面板和推荐结果。切换页面时保留推荐页实例，由 App.vue 保存浏览器历史和滚动位置。刷新后，推荐页从历史快照恢复筛选条件，并向图鉴提供被禁干员 ID。
+[PlannerPage.vue](frontend/src/features/planner/PlannerPage.vue) 组合 Ban 位选择器、被禁干员列表、偏好面板和推荐结果。搜索词、排序和面板展开状态由页面维护。切换页面时保留推荐页实例，由 App.vue 保存浏览器历史和滚动位置。
+
+[planner.store.ts](frontend/src/features/planner/planner.store.ts) 组合筛选和推荐请求逻辑，管理 Ban 位、偏好、基础选项、推荐结果和请求状态。玩法详情直接读取 Ban 位，干员图鉴和盟约详情读取去重后的被禁干员 ID。刷新图鉴时按需恢复禁用名单，首次进入推荐页再加载选项。历史快照只保存选择和页面状态，不保存接口结果。通过分享链接在新标签页打开玩法时不会带入当局选择。
 
 - [usePlannerFilters.ts](frontend/src/features/planner/composables/usePlannerFilters.ts) 管理 Ban 位和互斥偏好，生成推荐请求参数。
 - [usePlannerResults.ts](frontend/src/features/planner/composables/usePlannerResults.ts) 通过 [planner.api.ts](frontend/src/features/planner/planner.api.ts) 加载选项和推荐结果，按请求序号忽略过期响应，并汇总去重后的被禁干员 ID。

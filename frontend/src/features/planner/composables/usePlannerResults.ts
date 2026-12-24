@@ -38,6 +38,7 @@ export function usePlannerResults(payload: Readonly<Ref<PlannerPayload>>) {
   }
 
   return {
+    options,
     covenants: computed(() => options.value.covenants),
     strategies: computed(() => options.value.strategies),
     result, restricted, ready, busy, error,

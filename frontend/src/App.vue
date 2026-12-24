@@ -3,14 +3,14 @@ import CatalogPage from './features/catalog/CatalogPage.vue'
 import { matchBook } from './features/catalog/routes'
 import AppHeader from './layouts/AppHeader.vue'
 import PlannerPage from './features/planner/PlannerPage.vue'
+import { usePlannerStore } from './features/planner/planner.store'
 import type { PlannerSnapshot } from './features/planner/types'
 import BuildDetail from './BuildDetail.vue'
 import { computed, nextTick, onUnmounted, onMounted, ref } from 'vue'
 import './style.css'
 
 const planner = ref<InstanceType<typeof PlannerPage>>()
-const bans = ref<number[]>([])
-const restricted = ref(new Set<number>())
+const session = usePlannerStore()
 const routeId = () => location.pathname.match(/^\/builds\/(\d+)\/?$/)?.[1]
 const detailId = ref(routeId())
 const bookPath = ref('')
@@ -24,12 +24,12 @@ function openTab(event: MouseEvent, path: string) {
   event.preventDefault()
   if (location.pathname === path) return
   if (plannerVisible.value) savePlanner()
-  history.pushState({planner:plannerState, bans:[...bans.value]}, '', path)
+  history.pushState({planner:plannerState, bans:[...session.bans]}, '', path)
   navigate()
 }
 function visitBook(path: string) {
   history.replaceState({...history.state, scroll:window.scrollY}, '')
-  history.pushState({planner:plannerState, fromBook:true, fromCovenant:bookPath.value.startsWith('/covenants/'), bans:[...bans.value]}, '', path)
+  history.pushState({planner:plannerState, fromBook:true, fromCovenant:bookPath.value.startsWith('/covenants/'), bans:[...session.bans]}, '', path)
   navigate()
 }
 function leaveBook(path: string) {
@@ -49,7 +49,7 @@ function openBuild(event: MouseEvent, id: number) {
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return
   event.preventDefault()
   savePlanner(id)
-  history.pushState({fromPlanner:true, planner:plannerState, bans:[...bans.value]}, '', '/builds/' + id)
+  history.pushState({fromPlanner:true, planner:plannerState, bans:[...session.bans]}, '', '/builds/' + id)
   navigate()
 }
 async function navigate() {
@@ -61,13 +61,13 @@ async function navigate() {
   if (book) {
     visitedBook.value = true
     document.title = book.name+' · 卫戍协议'
-    await planner.value?.restoreCatalogBans(history.state?.planner)
+    await session.restoreCatalogBans(history.state?.planner?.bans)
     await nextTick()
     window.scrollTo(0,history.state?.scroll ?? 0)
     return
   }
   if (detailId.value) {
-    bans.value = history.state?.bans ?? []
+    if (!session.ready) session.bans = [...(history.state?.bans ?? [])]
     window.scrollTo(0, 0)
     return
   }
@@ -98,9 +98,8 @@ onUnmounted(() => {
 
 <template>
 <AppHeader :book-path="bookPath" @navigate="openTab" />
-<BuildDetail v-if="detailId" :key="detailId" :id="detailId" :bans="bans" :from-book="historyFromBook" @back="returnToList" />
-<CatalogPage v-if="visitedBook" v-show="bookPath" :path="bookPath" :restricted="restricted"
+<BuildDetail v-if="detailId" :key="detailId" :id="detailId" :from-book="historyFromBook" @back="returnToList" />
+<CatalogPage v-if="visitedBook" v-show="bookPath" :path="bookPath"
   @visit="visitBook" @back="leaveBook" />
-<PlannerPage ref="planner" v-model:bans="bans" :active="plannerVisible"
-  @restricted="restricted = $event" @open="openBuild" />
+<PlannerPage ref="planner" :active="plannerVisible" @open="openBuild" />
 </template>

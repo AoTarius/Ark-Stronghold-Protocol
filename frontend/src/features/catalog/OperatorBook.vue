@@ -5,7 +5,10 @@ import { assistPath, operatorBook, operatorTabs } from './routes'
 import { roman } from './catalog'
 import type { Directory, Operator, Visit } from './types'
 
-const props=defineProps<{path:string; restricted:Set<number>; data:Directory; visit:Visit}>()
+import { usePlannerStore } from '../planner/planner.store'
+
+const planner = usePlannerStore()
+const props=defineProps<{path:string; data:Directory; visit:Visit}>()
 const emit=defineEmits<{back:[path:string]}>()
 const fromCovenant=computed(()=>props.path.startsWith(operatorBook.path+'/') && history.state?.fromCovenant)
 const compact=window.innerWidth<=940
@@ -26,7 +29,7 @@ const available=computed(()=>pool.value.filter(o=>{
   if (!assist.value) {
     if (tier.value && tier.value!==o.tier) return false
     if (trait.value && o.trait_type!==trait.value) return false
-    if (hideBanned.value && props.restricted.has(o.id)) return false
+    if (hideBanned.value && planner.restricted.has(o.id)) return false
     const match=(id:number)=>o.covenant_ids?.includes(id)
     if (picked.value.length && !(all.value?picked.value.every(match):picked.value.some(match))) return false
   }
@@ -41,7 +44,7 @@ function bonds(o:Operator) {
 function reset() {
   search.value=''; profession.value=''; tier.value=0; trait.value=''; picked.value=[]; hideBanned.value=false; all.value=false
 }
-function limited(o:Operator) { return !assist.value && props.restricted.has(o.id) }
+function limited(o:Operator) { return !assist.value && planner.restricted.has(o.id) }
 watch(current,op=>{if(op) document.title=op.name+' · '+operatorBook.name},{immediate:true})
 // 临时进入玩法页时 path 为空，返回后保留原筛选。
 let lastScope=base.value
@@ -136,7 +139,7 @@ watch(()=>props.path,path=>{
           </label>
         </div>
         <template v-if="!assist">
-          <label class="check"><input type="checkbox" v-model="hideBanned">隐藏本局被禁干员（{{restricted.size}}）</label>
+          <label class="check"><input type="checkbox" v-model="hideBanned">隐藏本局被禁干员（{{planner.restricted.size}}）</label>
           <details :open="!compact">
             <summary>盟约筛选 <small v-if="picked.length">已选 {{picked.length}}</small></summary>
             <div class="switch">

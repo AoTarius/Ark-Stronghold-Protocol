@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, Layers, Shield, Swords, BookOpen, Store, Ban, PictureInPicture2, ChevronDown, Minimize2, Maximize2 } from 'lucide-vue-next'
 import { api, type Item } from '@ark/shared'
+import { usePlannerStore } from './features/planner/planner.store'
 import { useStageWindow } from './composables/useStageWindow'
 
 type Covenant = Item & { count: number | null }
@@ -19,7 +20,8 @@ type Guide = {
   recommended_equipment: (Item & { base_effect: string; advanced_effect: string | null })[]
   stages: Stage[]
 }
-const props = defineProps<{ id: string; bans: number[]; fromBook?: boolean }>()
+const planner = usePlannerStore()
+const props = defineProps<{ id: string; fromBook?: boolean }>()
 defineEmits<{ back: [] }>()
 const guide = ref<Guide>()
 const error = ref('')
@@ -164,9 +166,9 @@ onUnmounted(() => { active = false })
               <template v-if="items.length">
                 <h3>{{ label }}<span class="rule"></span></h3>
                 <div class="chips">
-                  <span v-for="c in items" :key="c.id" :class="{blocked:bans.includes(c.id)}">
+                  <span v-for="c in items" :key="c.id" :class="{blocked:planner.bans.includes(c.id)}">
                     <img :src="'/assets/'+c.icon_path" alt="">{{ c.name }}<b v-if="c.count">×{{ c.count }}</b>
-                    <template v-if="bans.includes(c.id)"><Ban/>已禁用</template>
+                    <template v-if="planner.bans.includes(c.id)"><Ban/>已禁用</template>
                   </span>
                 </div>
               </template>
