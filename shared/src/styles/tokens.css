@@ -107,6 +107,8 @@
   --color-text-primary: #f6f8ff;
   --color-text-secondary: #d4def4;
   --color-text-muted: #adbbd6;
+  --color-unavailable: #c5c8ce;
+  --color-unavailable-bg: #34373e;
   --color-border: #2c3d5c;
   --color-border-control: #405579;
   --color-border-hover: #41bfdc;

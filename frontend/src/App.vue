@@ -346,7 +346,6 @@ const adminUrl = import.meta.env.DEV ? 'http://localhost:5174/admin/' : '/admin/
               </span>
             </div>
             <a v-if="b.source_url" :href="b.source_url" target="_blank" rel="noopener noreferrer">{{b.source_platform||'查看攻略'}}<ArrowUpRight/></a>
-            <p v-if="b.recommended_covenants.some(c=>c.is_banned)">推荐盟约被 Ban，仍可游玩，但可能影响体验。</p>
           </footer>
         </article>
       </div>
