@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onMounted, watch } from 'vue'
+import { usePageTitle } from '../../composables/usePageTitle'
+import { onMounted } from 'vue'
 import { ArrowLeft, ArrowUpRight } from 'lucide-vue-next'
 import { previousRoute, returnFromDetail, savedPlanner } from '../../router'
 import { usePlannerStore } from '../planner/planner.store'
@@ -16,9 +17,7 @@ if (!planner.ready) planner.bans = [...(savedPlanner()?.bans ?? [])]
 
 const { guide, error, load } = useBuildDetail(props.id)
 onMounted(load)
-watch(guide, data => {
-  if (data) document.title = data.name + ' · 卫戍协议'
-})
+usePageTitle(() => guide.value?.name)
 </script>
 
 <template>

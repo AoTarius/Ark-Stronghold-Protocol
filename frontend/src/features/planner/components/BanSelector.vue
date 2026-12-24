@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { assetUrl } from '../../../utils/assets'
 import { Ban, ChevronDown, RotateCcw } from 'lucide-vue-next'
 import type { Item } from '@ark/shared'
 
@@ -21,7 +22,7 @@ const emit = defineEmits<{ ban: [id: number]; reset: [] }>()
         <h3>{{g.label}} <span class="rule"></span></h3>
         <div :class="['grid',i?'secondary':'']">
           <button v-for="c in g.items" :key="c.id" :aria-pressed="bans.includes(c.id)" @click="emit('ban', c.id)" :class="{banned:bans.includes(c.id)}">
-            <img :src="'/assets/'+c.icon_path" alt="">{{c.name}}<Ban v-if="bans.includes(c.id)" class="corner"/>
+            <img :src="assetUrl(c.icon_path)" alt="">{{c.name}}<Ban v-if="bans.includes(c.id)" class="corner"/>
           </button>
         </div>
       </div>

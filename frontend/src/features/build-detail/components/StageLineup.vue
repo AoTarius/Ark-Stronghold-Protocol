@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { assetUrl } from '../../../utils/assets'
 import type { LineupUnit } from '../buildDetail.types'
 
 defineProps<{ lineup: LineupUnit[]; floating: boolean }>()
@@ -8,7 +9,7 @@ defineProps<{ lineup: LineupUnit[]; floating: boolean }>()
   <div class="lineup">
     <div v-for="op in lineup" :key="op.key" class="unit" :title="floating ? op.name : undefined" :class="{core:op.is_core,assist:op.assist}">
       <div class="portrait tier-avatar" :data-tier="op.tier">
-        <img :src="'/assets/'+op.icon_path" alt="">
+        <img :src="assetUrl(op.icon_path)" alt="">
         <b v-if="op.is_core || op.assist">{{ op.assist ? '外援' : '核心' }}</b>
       </div>
       {{ op.name }}

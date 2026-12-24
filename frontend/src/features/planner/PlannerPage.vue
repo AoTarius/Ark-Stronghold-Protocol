@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePageTitle } from '../../composables/usePageTitle'
 import { computed, nextTick, onActivated, onDeactivated, ref, watch } from 'vue'
 import { savedPlanner, usePlannerHistory } from '../../router'
 import BanSelector from './components/BanSelector.vue'
@@ -9,6 +10,8 @@ import type { PlannerSnapshot } from './planner.types'
 import { storeToRefs } from 'pinia'
 import { usePlannerStore } from './planner.store'
 import { useBuildSearch } from './composables/useBuildSearch'
+
+usePageTitle()
 
 let active = false
 const planner = usePlannerStore()

@@ -33,7 +33,6 @@ export const router = createRouter({
   }
 })
 
-const pageTitle = document.title
 let pending: PlannerHistory | undefined
 // 前进和后退时浏览器已经切到了目标历史项，不能用离开页的快照覆盖它。
 router.beforeEach((_to, from) => {
@@ -43,7 +42,6 @@ router.afterEach((to, _from, failure) => {
   if (failure) return
   // 仅原列表历史项保留返回位置。从导航栏重新进入推荐页时从顶部开始。
   if (pending && !savedPlanner()) savePlanner({ ...pending, id: undefined, y: 0 })
-  document.title = to.meta.catalog ? to.meta.title + ' · 卫戍协议' : pageTitle
 })
 
 export function previousRoute() {

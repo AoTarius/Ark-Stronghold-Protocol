@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { assetUrl } from '../../utils/assets'
 import { computed } from 'vue'
 import { ArrowLeft, ArrowUpRight, Ban, Shield } from 'lucide-vue-next'
 import { roman } from './catalog'
@@ -23,7 +24,7 @@ const members=computed(()=>props.operators.filter(o=>props.entry && o.covenant_i
 <div v-else class="profile">
   <section>
     <article class="identity">
-      <img :src="'/assets/'+entry.icon_path" alt="">
+      <img :src="assetUrl(entry.icon_path)" alt="">
       <div><div class="eyebrow">{{entry.group}}</div><h1>{{entry.name}}</h1><p>{{entry.meta}}</p></div>
     </article>
     <article v-if="category==='covenants'">
@@ -31,7 +32,7 @@ const members=computed(()=>props.operators.filter(o=>props.entry && o.covenant_i
       <p v-if="!members.length" class="muted">暂无所属干员</p>
       <div class="members">
         <RouterLink v-for="op in members" :key="op.id" :to="{ name: 'operators', params: { id: op.id } }">
-          <img :src="'/assets/'+op.icon_path" alt="">
+          <img :src="assetUrl(op.icon_path)" alt="">
           <div>{{op.name}}<div class="muted">{{roman[op.tier!]}} 阶 · {{op.profession}}</div></div>
           <Ban v-if="planner.restricted.has(op.id)" class="blocked" aria-label="本局已禁用"/>
         </RouterLink>

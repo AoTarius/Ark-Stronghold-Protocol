@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { assetUrl } from '../../utils/assets'
 import { computed, ref, watch } from 'vue'
 import { ArrowLeft, ArrowUpRight, Ban, BookOpen, ChevronRight, Layers, RotateCcw, Search, Shield, Swords, X } from 'lucide-vue-next'
 import { operatorTabs } from '../../router/routes'
@@ -11,21 +12,18 @@ import { usePlannerStore } from '../planner/planner.store'
 const planner = usePlannerStore()
 const props = defineProps<{
   category: string; id?: string; title: string
-  data: Directory; visible: boolean; active: boolean
+  data: Directory; pool: Operator[]; current?: Operator; active: boolean
 }>()
 const emit = defineEmits<{ back: [] }>()
 const compact=window.innerWidth<=940
 const search=ref(''), profession=ref(''), trait=ref(''), tier=ref(0)
 const picked=ref<number[]>([]), all=ref(false), elite=ref(false), hideBanned=ref(false)
 const assist = computed(() => props.category === 'assists')
-const pool = computed(() => assist.value ? props.data.assists : props.data.operators)
-const current = computed(() => props.active && props.id
-  ? pool.value.find(op => String(op.id) === props.id) : undefined)
 const covenants=computed(()=>new Map(props.data.covenants.map(c=>[c.id,c])))
 const traits=computed(()=>[...new Set(props.data.operators.map(o=>o.trait_type))])
-const professions=computed(()=>[...new Set(pool.value.map(o=>o.profession))])
-const related=computed(()=>props.data.builds.filter(b=>current.value?.build_ids.includes(b.id)))
-const available=computed(()=>pool.value.filter(o=>{
+const professions=computed(()=>[...new Set(props.pool.map(o=>o.profession))])
+const related=computed(()=>props.data.builds.filter(b=>props.current?.build_ids.includes(b.id)))
+const available=computed(()=>props.pool.filter(o=>{
   if (profession.value && o.profession!==profession.value) return false
   if (!assist.value) {
     if (tier.value && tier.value!==o.tier) return false
@@ -46,9 +44,6 @@ function reset() {
   search.value=''; profession.value=''; tier.value=0; trait.value=''; picked.value=[]; hideBanned.value=false; all.value=false
 }
 function limited(o:Operator) { return !assist.value && planner.restricted.has(o.id) }
-watch([current, () => props.visible], ([op, shown]) => {
-  if (shown && op) document.title = op.name + ' · ' + props.title
-}, { immediate: true })
 // 仅切换图鉴或干员类别时清空筛选。
 watch(() => props.category, reset)
 </script>
@@ -64,7 +59,7 @@ watch(() => props.category, reset)
     <div v-else class="profile">
       <section>
         <article class="identity">
-          <img :src="'/assets/'+current.icon_path" alt="">
+          <img :src="assetUrl(current.icon_path)" alt="">
           <div>
             <div class="eyebrow">{{assist?'外援干员':roman[current.tier!]+' 阶干员'}} · {{current.profession}}</div>
             <h1>{{current.name}}</h1>
@@ -74,7 +69,7 @@ watch(() => props.category, reset)
         </article>
         <article v-if="current.trait_description">
           <h2><Swords/>卫戍特质</h2>
-          <div class="mechanic"><img :src="'/assets/'+current.trait_icon_path" alt="">{{current.trait_type}}</div>
+          <div class="mechanic"><img :src="assetUrl(current.trait_icon_path)" alt="">{{current.trait_type}}</div>
           <div class="section-labels">
             <h3 class="effect-basic">普通效果</h3><p>{{current.trait_description}}</p>
             <h3 class="effect-advanced">精锐效果</h3><p>{{current.trait_enhanced || '暂无单独的精锐效果记录'}}</p>
@@ -91,7 +86,7 @@ watch(() => props.category, reset)
         <article v-if="bonds(current).length">
           <h2><Shield/>所属盟约</h2>
           <div v-for="c in bonds(current)" :key="c.id" class="bond">
-            <div><img :src="'/assets/'+c.icon_path" alt=""><strong>{{c.name}}</strong>
+            <div><img :src="assetUrl(c.icon_path)" alt=""><strong>{{c.name}}</strong>
               <small>{{c.type==='core'?'核心':'附加'}}盟约 · {{c.activation_count}} 人激活</small>
             </div>
             <p>{{c.description}}</p><p v-if="c.extra_description" class="muted">{{c.extra_description}}</p>
@@ -149,7 +144,7 @@ watch(() => props.category, reset)
               <div class="filters">
                 <label v-for="c in data.covenants.filter(x=>x.type===type)" :key="c.id">
                   <input type="checkbox" :value="c.id" v-model="picked">
-                  <img :src="'/assets/'+c.icon_path" alt="">{{c.name}}
+                  <img :src="assetUrl(c.icon_path)" alt="">{{c.name}}
                 </label>
               </div>
             </template>
@@ -176,19 +171,19 @@ watch(() => props.category, reset)
           <RouterLink v-for="o in available" :key="category+o.id" :to="{ name: category, params: { id: o.id } }" class="card"
             :class="{limited:limited(o)}">
             <div class="portrait">
-              <img :src="'/assets/'+o.icon_path" loading="lazy" alt="">
+              <img :src="assetUrl(o.icon_path)" loading="lazy" alt="">
               <b v-if="o.tier" class="tier-badge" :data-tier="o.tier" :aria-label="o.tier+'阶'">{{roman[o.tier]}}</b>
             </div>
             <div class="info">
               <div class="line"><strong>{{o.name}}</strong><em>{{o.profession}}</em></div>
               <span v-if="limited(o)" class="blocked"><Ban/>本局已禁用</span>
               <div v-if="!assist" class="bonds">
-                <span v-for="c in bonds(o)" :key="c.id"><img :src="'/assets/'+c.icon_path" alt="">{{c.name}}</span>
+                <span v-for="c in bonds(o)" :key="c.id"><img :src="assetUrl(c.icon_path)" alt="">{{c.name}}</span>
               </div>
               <p v-else>{{o.subprofession}}<br>{{o.faction||o.nation}}</p>
             </div>
             <div v-if="!assist" class="effect">
-              <span class="mechanic" :class="elite?'effect-advanced':'effect-basic'"><img :src="'/assets/'+o.trait_icon_path" alt="">{{o.trait_type}}<ChevronRight/></span>
+              <span class="mechanic" :class="elite?'effect-advanced':'effect-basic'"><img :src="assetUrl(o.trait_icon_path)" alt="">{{o.trait_type}}<ChevronRight/></span>
               <p>{{elite ? o.trait_enhanced || '暂无单独的精锐效果记录' : o.trait_description}}</p>
             </div>
           </RouterLink>

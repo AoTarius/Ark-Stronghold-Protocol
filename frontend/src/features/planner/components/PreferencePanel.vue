@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { assetUrl } from '../../../utils/assets'
 import { computed } from 'vue'
 import { Check, ChevronDown, Search, SlidersHorizontal, ThumbsDown, ThumbsUp, X } from 'lucide-vue-next'
 import type { Item } from '@ark/shared'
@@ -51,7 +52,7 @@ const options = computed(() => tab.value === 'covenants'
       <div class="grid pref" :class="{scroll:tab==='strategies'}">
         <button v-for="c in options" :key="c.id" :title="c.command_name||c.name" :disabled="tab==='covenants'&&bans.includes(c.id)" @click="emit('prefer', c.id)"
           :class="{yes:prefs[tab].yes.includes(c.id),no:prefs[tab].no.includes(c.id)}">
-          <img :src="'/assets/'+c.icon_path" alt=""><span>{{c.name}}</span>
+          <img :src="assetUrl(c.icon_path)" alt=""><span>{{c.name}}</span>
           <Check v-if="prefs[tab].yes.includes(c.id)" class="corner"/><X v-if="prefs[tab].no.includes(c.id)" class="corner"/>
         </button>
       </div>

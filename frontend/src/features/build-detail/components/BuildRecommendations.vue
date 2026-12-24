@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { assetUrl } from '../../../utils/assets'
 import { Ban, ChevronRight, Shield, Swords } from 'lucide-vue-next'
 import type { Guide } from '../buildDetail.types'
 
@@ -14,7 +15,7 @@ defineProps<{ guide: Guide; bans: number[] }>()
           <h3>{{ label }}<span class="rule"></span></h3>
           <div class="chips">
             <span v-for="c in items" :key="c.id" :class="{blocked:bans.includes(c.id)}">
-              <img :src="'/assets/'+c.icon_path" alt="">{{ c.name }}<b v-if="c.count">×{{ c.count }}</b>
+              <img :src="assetUrl(c.icon_path)" alt="">{{ c.name }}<b v-if="c.count">×{{ c.count }}</b>
               <template v-if="bans.includes(c.id)"><Ban/>已禁用</template>
             </span>
           </div>
@@ -25,7 +26,7 @@ defineProps<{ guide: Guide; bans: number[] }>()
           <h3>{{ label }}<span class="rule"></span></h3>
           <div class="people">
             <span v-for="op in items" :key="op.id" :title="op.command_name || op.name">
-              <img class="tier-avatar" :src="'/assets/'+op.icon_path" :data-tier="op.tier" alt="">{{ op.name }}
+              <img class="tier-avatar" :src="assetUrl(op.icon_path)" :data-tier="op.tier" alt="">{{ op.name }}
             </span>
           </div>
         </template>
@@ -34,7 +35,7 @@ defineProps<{ guide: Guide; bans: number[] }>()
     <article v-if="guide.recommended_equipment.length">
       <h2><Swords/>推荐装备</h2>
       <details v-for="e in guide.recommended_equipment" :key="e.id">
-        <summary><img :src="'/assets/'+e.icon_path" alt="">{{ e.name }}<ChevronRight/></summary>
+        <summary><img :src="assetUrl(e.icon_path)" alt="">{{ e.name }}<ChevronRight/></summary>
         <p>{{ e.base_effect }}</p>
         <p v-if="e.advanced_effect">进阶 · {{ e.advanced_effect }}</p>
       </details>

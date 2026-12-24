@@ -50,7 +50,11 @@ Ark-Stronghold-Protocol/
 | 文件 | 职责 |
 |---|---|
 | [router/routes.ts](frontend/src/router/routes.ts) | 定义命名路由及导航元信息，生成顶部导航和干员子标签，向图鉴传入类别、标题和条目 ID |
-| [CatalogPage.vue](frontend/src/features/catalog/CatalogPage.vue) | 加载和刷新图鉴，处理失败重试、页面切换与各类卡片的筛选状态 |
+| [assets.ts](frontend/src/utils/assets.ts) | 统一生成玩家端图片地址，缺少可选图标时省略图片地址 |
+| [usePageTitle.ts](frontend/src/composables/usePageTitle.ts) | 管理玩家端页面标题，缓存页面停用后不再写入标题 |
+| [CatalogPage.vue](frontend/src/features/catalog/CatalogPage.vue) | 在激活、聚焦和手动重试时触发加载，处理页面切换与各类卡片的筛选状态 |
+| [catalog.api.ts](frontend/src/features/catalog/catalog.api.ts) | 请求图鉴数据并声明响应类型 |
+| [useCatalogData.ts](frontend/src/features/catalog/composables/useCatalogData.ts) | 管理图鉴数据和失败状态，合并同时触发的请求 |
 | [OperatorBook.vue](frontend/src/features/catalog/OperatorBook.vue) | 局内干员和外援的专用筛选、列表、详情及关联玩法 |
 | [CatalogList.vue](frontend/src/features/catalog/CatalogList.vue)、[CatalogCard.vue](frontend/src/features/catalog/CatalogCard.vue) | 装备、策略和盟约共用的分组、搜索与卡片 |
 | [CatalogDetail.vue](frontend/src/features/catalog/CatalogDetail.vue) | 共用详情分段、资料链接和盟约成员跳转 |
