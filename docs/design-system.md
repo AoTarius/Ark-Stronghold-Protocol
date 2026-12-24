@@ -27,7 +27,7 @@
 | 边界 | border、border-control、border-hover、border-check | 分隔线、表单边界、悬停、复选框 |
 | 主色 | primary、on-primary | 当前导航、选中项、焦点。实心主按钮使用 on-primary 深色文字 |
 | 选中 | primary-bg、primary-border、primary-pressed | 勾选盟约、启用筛选、按压反馈 |
-| 亮绿 | positive、positive-bg、positive-border | 想玩偏好、新上阵干员、已启用状态 |
+| 亮绿 | positive、positive-bg、positive-border | 想玩偏好、已启用状态 |
 | 红色 | danger、danger-bg、danger-border | Ban、排除、错误与不可用提示 |
 | 金色 | warning、on-warning | 外援、精锐、待补充资料。金底标签使用 on-warning 文字 |
 
