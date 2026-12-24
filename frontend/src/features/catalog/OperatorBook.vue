@@ -3,14 +3,15 @@ import { computed, ref, watch } from 'vue'
 import { ArrowLeft, ArrowUpRight, Ban, BookOpen, ChevronRight, Layers, RotateCcw, Search, Shield, Swords, X } from 'lucide-vue-next'
 import { assistPath, operatorBook, operatorTabs } from './routes'
 import { roman } from './catalog'
-import type { Directory, Operator, Visit } from './types'
+import type { Directory, Operator } from './types'
 
+import { previousPath } from '../../router'
 import { usePlannerStore } from '../planner/planner.store'
 
 const planner = usePlannerStore()
-const props=defineProps<{path:string; data:Directory; visit:Visit}>()
+const props=defineProps<{path:string; data:Directory; visible:boolean}>()
 const emit=defineEmits<{back:[path:string]}>()
-const fromCovenant=computed(()=>props.path.startsWith(operatorBook.path+'/') && history.state?.fromCovenant)
+const fromCovenant=computed(()=>props.path.startsWith(operatorBook.path+'/') && previousPath()?.startsWith('/covenants/'))
 const compact=window.innerWidth<=940
 const search=ref(''), profession=ref(''), trait=ref(''), tier=ref(0)
 const picked=ref<number[]>([]), all=ref(false), elite=ref(false), hideBanned=ref(false)
@@ -45,8 +46,10 @@ function reset() {
   search.value=''; profession.value=''; tier.value=0; trait.value=''; picked.value=[]; hideBanned.value=false; all.value=false
 }
 function limited(o:Operator) { return !assist.value && planner.restricted.has(o.id) }
-watch(current,op=>{if(op) document.title=op.name+' · '+operatorBook.name},{immediate:true})
-// 临时进入玩法页时 path 为空，返回后保留原筛选。
+watch([current, () => props.visible], ([op, shown]) => {
+  if (shown && op) document.title = op.name + ' · ' + operatorBook.name
+}, { immediate: true })
+// 仅切换图鉴或干员类别时清空筛选。
 let lastScope=base.value
 watch(()=>props.path,path=>{
   if (!path) return
@@ -102,9 +105,9 @@ watch(()=>props.path,path=>{
         <article>
           <h2><Layers/>关联玩法 <span class="badge">{{related.length}}</span></h2>
           <p v-if="!related.length" class="muted">暂无关联玩法</p>
-          <a v-for="b in related" :key="b.id" class="related" :href="'/builds/'+b.id" @click="visit($event,'/builds/'+b.id)">
+          <RouterLink v-for="b in related" :key="b.id" class="related" :to="'/builds/'+b.id">
             {{b.name}}<ChevronRight/>
-          </a>
+          </RouterLink>
         </article>
       </section>
     </div>
@@ -113,10 +116,10 @@ watch(()=>props.path,path=>{
     <div class="intro">
       <h1>{{operatorBook.name}}</h1>
       <div class="switch">
-        <a v-for="(n,path) in operatorTabs" :key="path"
-          :href="path" :aria-current="base===path?'page':undefined" @click="visit($event,path)">
+        <RouterLink v-for="(n,path) in operatorTabs" :key="path"
+          :to="path" :aria-current="base===path?'page':undefined">
           {{n}} <small>{{path===operatorBook.path?data.operators.length:data.assists.length}}</small>
-        </a>
+        </RouterLink>
       </div>
       <label class="lookup"><Search/><input type="search" v-model="search" aria-label="搜索干员"
         :placeholder="assist?'搜索名称、分支或阵营':'搜索干员、盟约或特质'"></label>
@@ -175,8 +178,8 @@ watch(()=>props.path,path=>{
         </div>
         <div v-if="!available.length" class="empty">没有符合条件的干员<button @click="reset">重置筛选</button></div>
         <div class="roster" :class="{assists:assist}">
-          <a v-for="o in available" :key="base+o.id" :href="base+'/'+o.id" class="card"
-            :class="{limited:limited(o)}" @click="visit($event,base+'/'+o.id)">
+          <RouterLink v-for="o in available" :key="base+o.id" :to="base+'/'+o.id" class="card"
+            :class="{limited:limited(o)}">
             <div class="portrait">
               <img :src="'/assets/'+o.icon_path" loading="lazy" alt="">
               <b v-if="o.tier" class="tier-badge" :data-tier="o.tier" :aria-label="o.tier+'阶'">{{roman[o.tier]}}</b>
@@ -193,7 +196,7 @@ watch(()=>props.path,path=>{
               <span class="mechanic" :class="elite?'effect-advanced':'effect-basic'"><img :src="'/assets/'+o.trait_icon_path" alt="">{{o.trait_type}}<ChevronRight/></span>
               <p>{{elite ? o.trait_enhanced || '暂无单独的精锐效果记录' : o.trait_description}}</p>
             </div>
-          </a>
+          </RouterLink>
         </div>
       </section>
     </div>

@@ -2,9 +2,9 @@
 import { computed } from 'vue'
 import { RotateCcw, Search } from 'lucide-vue-next'
 import CatalogCard from './CatalogCard.vue'
-import type { Card, Visit } from './types'
+import type { Card } from './types'
 
-const props=defineProps<{base:string; title:string; cards:Card[]; visit:Visit}>()
+const props=defineProps<{base:string; title:string; cards:Card[]}>()
 const filters=defineModel<{group:string; search:string}>('filters',{required:true})
 const groups=computed(()=>[...new Set(props.cards.map(c=>c.group))])
 const visibleCards=computed(()=>{
@@ -28,6 +28,6 @@ const visibleCards=computed(()=>{
 </div>
 <div v-if="!visibleCards.length" class="empty">没有符合条件的条目</div>
 <div class="roster">
-  <CatalogCard v-for="item in visibleCards" :key="base+item.id" :item="item" :base="base" :visit="visit" />
+  <CatalogCard v-for="item in visibleCards" :key="base+item.id" :item="item" :base="base" />
 </div>
 </template>

@@ -26,5 +26,3 @@ export type Directory = Catalog & {
   operators:Operator[]; assists:Operator[]
   builds:{id:number; name:string}[]
 }
-
-export type Visit = (event:MouseEvent, path:string) => void

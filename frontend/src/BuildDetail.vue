@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, Layers, Shield, Swords, BookOpen, Store, Ban, PictureInPicture2, ChevronDown, Minimize2, Maximize2 } from 'lucide-vue-next'
 import { api, type Item } from '@ark/shared'
+import { previousPath, returnFromDetail, savedPlanner } from './router'
 import { usePlannerStore } from './features/planner/planner.store'
 import { useStageWindow } from './composables/useStageWindow'
 
@@ -21,8 +22,9 @@ type Guide = {
   stages: Stage[]
 }
 const planner = usePlannerStore()
-const props = defineProps<{ id: string; fromBook?: boolean }>()
-defineEmits<{ back: [] }>()
+const props = defineProps<{ id: string }>()
+const fromBook = previousPath()?.startsWith('/operators/')
+if (!planner.ready) planner.bans = [...(savedPlanner()?.bans ?? [])]
 const guide = ref<Guide>()
 const error = ref('')
 const index = ref(0)
@@ -80,7 +82,7 @@ onUnmounted(() => { active = false })
 <template>
   <main class="guide wrap">
     <div class="toolbar">
-      <button autofocus @click="$emit('back')"><ArrowLeft/>{{ fromBook ? '返回干员详情' : '返回推荐玩法' }}</button>
+      <button autofocus @click="returnFromDetail('/')"><ArrowLeft/>{{ fromBook ? '返回干员详情' : '返回推荐玩法' }}</button>
       <a v-if="guide?.source_url" :href="guide.source_url" target="_blank" rel="noopener noreferrer">
         {{ guide.source_platform || '攻略原文' }}<ArrowUpRight/>
       </a>

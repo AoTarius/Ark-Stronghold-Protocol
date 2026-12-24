@@ -13,12 +13,9 @@ defineProps<{
 }>()
 const buildSearch = defineModel<string>('buildSearch', { required: true })
 const sort = defineModel<BuildSort>('sort', { required: true })
-const emit = defineEmits<{ open: [event: MouseEvent, id: number]; retry: [] }>()
+const emit = defineEmits<{ retry: [] }>()
 const list = ref<HTMLElement>()
 
-function forwardOpen(event: MouseEvent, id: number) {
-  emit('open', event, id)
-}
 function focusBuild(id: number) {
   list.value?.querySelector<HTMLElement>(`a[href="/builds/${id}"]`)?.focus({ preventScroll: true })
 }
@@ -61,7 +58,7 @@ defineExpose({ focusBuild })
       <button @click="buildSearch=''">清空搜索</button>
     </div>
     <div v-else ref="list" class="build-list" role="region" aria-label="推荐玩法列表">
-      <BuildCard v-for="build in sortedBuilds" :key="build.id" :build="build" @open="forwardOpen" />
+      <BuildCard v-for="build in sortedBuilds" :key="build.id" :build="build" />
     </div>
   </section>
 </template>

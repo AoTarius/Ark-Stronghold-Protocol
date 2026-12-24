@@ -11,7 +11,8 @@
     "@ark/shared": "0.1.0",
     "lucide-vue-next": "^0.577.0",
     "pinia": "^4.1.1",
-    "vue": "^3.5.0"
+    "vue": "^3.5.0",
+    "vue-router": "^4.6.5"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.0.0",

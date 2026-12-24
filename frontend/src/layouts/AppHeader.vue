@@ -4,8 +4,6 @@ import HelpDialog from '../components/HelpDialog.vue'
 import ReleaseNotes from '../components/ReleaseNotes.vue'
 import { books } from '../features/catalog/routes'
 
-defineProps<{ bookPath: string }>()
-const emit = defineEmits<{ navigate: [event: MouseEvent, path: string] }>()
 const adminUrl = import.meta.env.DEV ? 'http://localhost:5174/admin/' : '/admin/'
 </script>
 
@@ -18,14 +16,13 @@ const adminUrl = import.meta.env.DEV ? 'http://localhost:5174/admin/' : '/admin/
       </svg><div>卫戍协议<small>STRONGHOLD PROTOCOL</small></div></div>
       <span class="divider"></span>
       <nav class="main-tabs" aria-label="玩家功能">
-        <a href="/" :aria-current="!bookPath ? 'page' : undefined" @click="emit('navigate', $event, '/')">
+        <RouterLink to="/" :aria-current="!$route.meta.catalog ? 'page' : undefined">
           <Crosshair/>玩法推荐
-        </a>
-        <a v-for="book in books" :key="book.path" :href="book.path"
-          :aria-current="bookPath.startsWith(book.path) ? 'page' : undefined"
-          @click="emit('navigate', $event, book.path)">
+        </RouterLink>
+        <RouterLink v-for="book in books" :key="book.path" :to="book.path"
+          :aria-current="$route.path.startsWith(book.path) ? 'page' : undefined">
           <component :is="book.icon"/>{{ book.name }}
-        </a>
+        </RouterLink>
       </nav>
       <nav class="utilities" aria-label="辅助功能">
         <ReleaseNotes/>

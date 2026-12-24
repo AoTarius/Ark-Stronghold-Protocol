@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onActivated, onDeactivated, ref, watch } from 'vue'
+import { savedPlanner, usePlannerHistory } from '../../router'
 import BanSelector from './components/BanSelector.vue'
 import BannedOperators from './components/BannedOperators.vue'
 import PreferencePanel from './components/PreferencePanel.vue'
@@ -9,8 +10,7 @@ import { storeToRefs } from 'pinia'
 import { usePlannerStore } from './planner.store'
 import { useBuildSearch } from './composables/useBuildSearch'
 
-const props = defineProps<{ active: boolean }>()
-const emit = defineEmits<{ open: [event: MouseEvent, id: number] }>()
+let active = false
 const planner = usePlannerStore()
 const results = ref<InstanceType<typeof BuildResults>>()
 const showBans = ref(false)
@@ -34,18 +34,25 @@ function reset() {
 }
 
 watch(payload, () => {
-  if (ready.value && props.active) update()
+  if (ready.value && active) update()
 })
-function refreshList() {
-  if (props.active) load()
-}
 
-onMounted(() => window.addEventListener('focus', refreshList))
-onUnmounted(() => window.removeEventListener('focus', refreshList))
+usePlannerHistory(snapshot)
 
-function openBuild(event: MouseEvent, id: number) {
-  emit('open', event, id)
-}
+onActivated(async () => {
+  active = true
+  window.addEventListener('focus', load)
+  const saved = savedPlanner()
+  await restore(saved)
+  await nextTick()
+  if (!active) return
+  if (saved?.y) window.scrollTo(0, saved.y)
+  if (saved?.id) results.value?.focusBuild(saved.id)
+})
+onDeactivated(() => {
+  active = false
+  window.removeEventListener('focus', load)
+})
 
 function snapshot(): PlannerSnapshot {
   return {
@@ -65,15 +72,10 @@ async function restore(saved?: PlannerSnapshot) {
   }
   await planner.restore(saved)
 }
-
-function focusBuild(id: number) {
-  results.value?.focusBuild(id)
-}
-defineExpose({ snapshot, restore, focusBuild })
 </script>
 
 <template>
-  <main v-show="active" class="wrap planner">
+  <main class="wrap planner">
     <section class="controls">
       <BanSelector v-model:show-bans="showBans" :bans="bans" :groups="groups" @ban="ban" @reset="reset" />
       <BannedOperators :groups="result.groups" :count="result.banned_count" />
@@ -82,6 +84,6 @@ defineExpose({ snapshot, restore, focusBuild })
       :core="core" :strategies="strategies" :bans="bans" :prefs="prefs" :ready="ready" @prefer="prefer" />
     <BuildResults ref="results" v-model:build-search="buildSearch" v-model:sort="sort"
       :sorted-builds="sortedBuilds" :has-results="result.builds.length > 0" :ready="ready"
-      :busy="busy" :error="error" @open="openBuild" @retry="load" />
+      :busy="busy" :error="error" @retry="load" />
   </main>
 </template>

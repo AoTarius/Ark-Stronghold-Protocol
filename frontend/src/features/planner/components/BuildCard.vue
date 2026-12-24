@@ -3,12 +3,11 @@ import { ArrowUpRight, Ban, ChevronRight } from 'lucide-vue-next'
 import type { BuildSummary } from '../types'
 
 defineProps<{ build: BuildSummary }>()
-const emit = defineEmits<{ open: [event: MouseEvent, id: number] }>()
 </script>
 
 <template>
   <article class="build">
-    <a class="build-toggle" :href="'/builds/'+build.id" :aria-label="build.name+' 查看详情'" @click="emit('open', $event, build.id)">
+    <RouterLink class="build-toggle" :to="'/builds/'+build.id" :aria-label="build.name+' 查看详情'">
       <div class="build-heading">
         <strong>{{build.name}}</strong><span>查看详情<ChevronRight/></span>
       </div>
@@ -40,7 +39,7 @@ const emit = defineEmits<{ open: [event: MouseEvent, id: number] }>()
           +{{build.recommended_strategies.length-3}}
         </span>
       </div>
-    </a>
+    </RouterLink>
     <footer v-if="build.recommended_covenants.length || build.source_url" class="support">
       <div v-if="build.recommended_covenants.length" class="items">
         <small>推荐盟约</small>
