@@ -45,7 +45,7 @@ Ark-Stronghold-Protocol/
 
 ### 页面与数据流
 
-[App.vue](frontend/src/App.vue) 管理顶部导航、浏览器历史和 Ban 状态。图鉴代码集中在 [frontend/src/features/catalog/](frontend/src/features/catalog/)。
+[App.vue](frontend/src/App.vue) 处理页面跳转、浏览器历史和 Ban 状态。[AppHeader.vue](frontend/src/layouts/AppHeader.vue) 展示顶部导航，组合更新日志和[使用说明](frontend/src/components/HelpDialog.vue)弹窗。图鉴代码集中在 [frontend/src/features/catalog/](frontend/src/features/catalog/)。
 
 | 文件 | 职责 |
 |---|---|
@@ -104,6 +104,8 @@ Ark-Stronghold-Protocol/
 同一对象不能同时标为喜欢和不喜欢。
 
 ### 先筛选，再排序
+
+推荐列表由 App.vue 负责搜索和排序。[BuildCard.vue](frontend/src/features/planner/components/BuildCard.vue) 接收单条[玩法摘要](frontend/src/features/planner/types.ts)，展示阵容和攻略来源。点击详情链接时，卡片把鼠标事件和玩法 ID 交给 App.vue 处理，以保留新标签页打开和返回列表时的焦点恢复行为。
 
 1. Ban 位选择器只列出已启用且允许被禁用的盟约（`is_enabled = 1` 且 `is_bannable = 1`）。后端按相同条件校验输入。不能被 Ban 的盟约仍参与干员归属判定。
 2. 从已启用的干员中，根据当局 Ban 位和 `operator_covenants` 推算可用干员池。干员表不保存单独的 Ban 规则或当局禁用状态。

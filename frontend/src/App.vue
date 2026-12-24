@@ -1,26 +1,22 @@
 <script setup lang="ts">
 import CatalogPage from './features/catalog/CatalogPage.vue'
-import { books, matchBook } from './features/catalog/routes'
-import ReleaseNotes from './components/ReleaseNotes.vue'
+import { matchBook } from './features/catalog/routes'
+import AppHeader from './layouts/AppHeader.vue'
+import BuildCard from './features/planner/components/BuildCard.vue'
+import type { BuildSummary } from './features/planner/types'
 import BuildDetail from './BuildDetail.vue'
 import {computed, nextTick, onUnmounted, onMounted, reactive, ref, watch} from 'vue'
 import {api, type Item} from '@ark/shared'
-import {Ban, RotateCcw, CircleHelp, Settings2, X, ThumbsUp, ThumbsDown, Search, Crosshair, Users, ArrowUpRight, Check, ChevronDown, ChevronRight, SlidersHorizontal} from 'lucide-vue-next'
+import {Ban, RotateCcw, X, ThumbsUp, ThumbsDown, Search, Crosshair, Users, Check, ChevronDown, SlidersHorizontal} from 'lucide-vue-next'
 import './style.css'
 
-type Pact = Item & {count?:number}
-interface Build {
-  id:number;name:string;updated_at:string;description:string;notes:string;source_url:string;source_platform:string
-  recommended_covenants:(Pact & {is_banned:boolean})[]
-  required_covenants:Pact[]; required_operators:Item[]; assist_operators:Item[]; recommended_strategies:Item[]
-}
-interface Result {groups:{covenant:Item;operators:Item[]}[]; banned_count:number;builds:Build[]}
+interface Result {groups:{covenant:Item;operators:Item[]}[]; banned_count:number;builds:BuildSummary[]}
 const covenants=ref<Item[]>([]), strategies=ref<Item[]>([])
 const core=computed(()=>covenants.value.filter(c=>c.type==='core'))
 const bans=ref<number[]>([])
 const prefs=reactive({covenants:{yes:[] as number[],no:[] as number[]},strategies:{yes:[] as number[],no:[] as number[]}})
 const tab=ref<'covenants'|'strategies'>('covenants'), mode=ref<'yes'|'no'>('yes')
-const search=ref(''), help=ref<HTMLDialogElement>(), error=ref(''), ready=ref(false), busy=ref(false)
+const search=ref(''), error=ref(''), ready=ref(false), busy=ref(false)
 const routeId = () => location.pathname.match(/^\/builds\/(\d+)\/?$/)?.[1]
 const detailId = ref(routeId())
 const bookPath = ref('')
@@ -181,23 +177,10 @@ onUnmounted(() => {
   window.removeEventListener('popstate', navigate)
   window.removeEventListener('focus', refreshList)
 })
-const adminUrl = import.meta.env.DEV ? 'http://localhost:5174/admin/' : '/admin/'
 </script>
 
 <template>
-<header><div class="wrap bar">
-  <div class="brand"><svg width="40" height="43" viewBox="0 0 40 43" fill="currentColor" aria-hidden="true">
-    <path d="M20 1 38 8v5L20 6 2 13V8zM2 16l5-2v14l13 9 13-9V14l5 2v15L20 43 2 31z"/>
-    <path d="m20 10 10 17-5 3-5-10-5 10-5-3z"/><path d="m20 26 3 6-3 2-3-2z"/>
-  </svg><div>卫戍协议<small>STRONGHOLD PROTOCOL</small></div></div>
-  <span class="divider"></span>
-  <nav class="main-tabs" aria-label="玩家功能">
-    <a href="/" :aria-current="!bookPath?'page':undefined" @click="openTab($event,'/')"><Crosshair/>玩法推荐</a>
-    <a v-for="b in books" :key="b.path" :href="b.path" :aria-current="bookPath.startsWith(b.path)?'page':undefined"
-      @click="openTab($event,b.path)"><component :is="b.icon"/>{{b.name}}</a>
-  </nav>
-  <nav class="utilities" aria-label="辅助功能"><ReleaseNotes/><button aria-label="使用说明" title="使用说明" @click="help?.showModal()"><CircleHelp/><span>使用说明</span></button><a :href="adminUrl" aria-label="管理端" title="管理端"><Settings2/><span>管理端</span></a></nav>
-</div></header>
+<AppHeader :book-path="bookPath" @navigate="openTab" />
 <BuildDetail v-if="detailId" :key="detailId" :id="detailId" :bans="bans" :from-book="historyFromBook" @back="returnToList" />
 <CatalogPage v-if="visitedBook" v-show="bookPath" :path="bookPath" :restricted="restricted"
   @visit="visitBook" @back="leaveBook" />
@@ -302,59 +285,8 @@ const adminUrl = import.meta.env.DEV ? 'http://localhost:5174/admin/' : '/admin/
         <button @click="buildSearch=''">清空搜索</button>
       </div>
       <div v-else ref="list" class="build-list" role="region" aria-label="推荐玩法列表">
-        <article v-for="b in sortedBuilds" :key="b.id" class="build">
-          <a class="build-toggle" :href="'/builds/'+b.id" :aria-label="b.name+' 查看详情'" @click="openBuild($event,b.id)">
-            <div class="build-heading">
-              <strong>{{b.name}}</strong><span>查看详情<ChevronRight/></span>
-            </div>
-            <div class="items" v-if="b.required_covenants.length">
-              <small>必需盟约</small>
-              <span v-for="c in b.required_covenants" :key="c.id">
-                <img :src="'/assets/'+c.icon_path" alt="">{{c.name}}<b v-if="c.count">×{{c.count}}</b>
-              </span>
-            </div>
-            <div v-if="b.required_operators.length || b.assist_operators?.length" class="items lineup-row">
-              <small>{{ b.assist_operators?.length ? '阵容干员' : '核心干员' }}</small>
-              <div class="units">
-                <template v-for="(units,label) in {'核心干员':b.required_operators,'外援干员':b.assist_operators}" :key="label">
-                  <span v-for="op in units" :key="op.id" :title="label+' · '+op.name">
-                    <img class="tier-avatar" :src="'/assets/'+op.icon_path" :data-tier="op.tier" alt="" loading="lazy">
-                    <span v-if="label==='外援干员'" class="assist-tag">外援</span>
-                    <span class="unit-name">{{op.name}}</span>
-                  </span>
-                </template>
-              </div>
-            </div>
-            <div v-if="b.recommended_strategies.length" class="items">
-              <small>推荐策略</small>
-              <span v-for="st in b.recommended_strategies.slice(0,3)" :key="st.id" :title="st.command_name">
-                <img :src="'/assets/'+st.icon_path" alt="">{{st.name}}
-              </span>
-              <span v-if="b.recommended_strategies.length>3" class="more-strategies"
-                    :title="b.recommended_strategies.slice(3).map(st=>st.name).join('、')">
-                +{{b.recommended_strategies.length-3}}
-              </span>
-            </div>
-          </a>
-          <footer v-if="b.recommended_covenants.length || b.source_url" class="support">
-            <div v-if="b.recommended_covenants.length" class="items">
-              <small>推荐盟约</small>
-              <span v-for="c in b.recommended_covenants" :key="c.id" :class="{unavailable:c.is_banned}">
-                <img :src="'/assets/'+c.icon_path" alt="">{{c.name}}
-                <b v-if="c.count">×{{c.count}}</b>
-                <template v-if="c.is_banned"><Ban/>已禁用</template>
-              </span>
-            </div>
-            <a v-if="b.source_url" :href="b.source_url" target="_blank" rel="noopener noreferrer">{{b.source_platform||'查看攻略'}}<ArrowUpRight/></a>
-          </footer>
-        </article>
+        <BuildCard v-for="build in sortedBuilds" :key="build.id" :build="build" @open="openBuild" />
       </div>
   </section>
 </main>
-<dialog ref="help"><div class="heading"><h2>使用说明</h2><button class="reset" aria-label="关闭" @click="help?.close()"><X/></button></div>
-  <h3>1　选择当局 Ban 位</h3><p>手机上先点「选择」展开列表。点击盟约进行禁用，再次点击可取消。干员的核心盟约全部被禁时才会出局，没有核心盟约时则看全部附加盟约。被禁干员会在所属的每个已禁盟约下按等阶从高到低展示，总人数只计一次。</p>
-  <h3>2　标记玩法偏好</h3><p>展开「玩法偏好」，先选「想玩」或「不想玩」，再点击核心盟约或策略。再次点击同一选项即可取消。偏好只调整顺序。</p>
-  <h3>3　查看推荐</h3><p>系统自动排除缺少必需盟约或干员的玩法。推荐盟约被 Ban 时，玩法仍会显示，卡片下方会标出受影响的盟约。点击玩法卡片进入详情，切换阶段查看对应阵容和运营说明。返回列表会保留当局选择。</p>
-  <h3>4　图鉴</h3><p>在顶部切换到图鉴，按职业、等阶和盟约查找干员。点击卡片可对照普通和精锐特质，查看盟约效果和关联玩法。外援单独列出，不参与当前 Ban 判定。装备可按等阶查看基础和进阶效果，策略可查看指令与解锁条件，盟约详情列出全部所属干员。</p>
-</dialog>
 </template>
