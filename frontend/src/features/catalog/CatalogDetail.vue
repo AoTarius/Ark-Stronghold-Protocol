@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { ArrowLeft, ArrowUpRight, Ban, Shield } from 'lucide-vue-next'
-import { operatorBook } from './catalog.navigation'
 import { roman } from './catalog'
 import type { Card, Operator } from './catalog.types'
 
@@ -9,7 +8,7 @@ import { usePlannerStore } from '../planner/planner.store'
 
 const planner = usePlannerStore()
 const props=defineProps<{
-  base:string; title:string; entry?:Card; operators:Operator[]
+  category:string; title:string; entry?:Card; operators:Operator[]
 }>()
 const emit=defineEmits<{back:[]}>()
 const members=computed(()=>props.operators.filter(o=>props.entry && o.covenant_ids?.includes(props.entry.id)))
@@ -27,11 +26,11 @@ const members=computed(()=>props.operators.filter(o=>props.entry && o.covenant_i
       <img :src="'/assets/'+entry.icon_path" alt="">
       <div><div class="eyebrow">{{entry.group}}</div><h1>{{entry.name}}</h1><p>{{entry.meta}}</p></div>
     </article>
-    <article v-if="base==='/covenants'">
+    <article v-if="category==='covenants'">
       <h2><Shield/>所属干员 <span class="badge">{{members.length}}</span></h2>
       <p v-if="!members.length" class="muted">暂无所属干员</p>
       <div class="members">
-        <RouterLink v-for="op in members" :key="op.id" :to="operatorBook.path+'/'+op.id">
+        <RouterLink v-for="op in members" :key="op.id" :to="{ name: 'operators', params: { id: op.id } }">
           <img :src="'/assets/'+op.icon_path" alt="">
           <div>{{op.name}}<div class="muted">{{roman[op.tier!]}} 阶 · {{op.profession}}</div></div>
           <Ban v-if="planner.restricted.has(op.id)" class="blocked" aria-label="本局已禁用"/>

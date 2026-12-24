@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, watch } from 'vue'
 import { ArrowLeft, ArrowUpRight } from 'lucide-vue-next'
-import { previousPath, returnFromDetail, savedPlanner } from '../../router'
+import { previousRoute, returnFromDetail, savedPlanner } from '../../router'
 import { usePlannerStore } from '../planner/planner.store'
 import { useBuildDetail } from './composables/useBuildDetail'
 import BuildOverview from './components/BuildOverview.vue'
@@ -10,7 +10,8 @@ import StagePanel from './components/StagePanel.vue'
 
 const props = defineProps<{ id: string }>()
 const planner = usePlannerStore()
-const fromBook = previousPath()?.startsWith('/operators/')
+const previous = previousRoute()
+const fromBook = previous?.name === 'operators' || previous?.name === 'assists'
 if (!planner.ready) planner.bans = [...(savedPlanner()?.bans ?? [])]
 
 const { guide, error, load } = useBuildDetail(props.id)
@@ -23,7 +24,7 @@ watch(guide, data => {
 <template>
   <main class="guide wrap">
     <div class="toolbar">
-      <button autofocus @click="returnFromDetail('/')"><ArrowLeft/>{{ fromBook ? '返回干员详情' : '返回推荐玩法' }}</button>
+      <button autofocus @click="returnFromDetail('planner')"><ArrowLeft/>{{ fromBook ? '返回干员详情' : '返回推荐玩法' }}</button>
       <a v-if="guide?.source_url" :href="guide.source_url" target="_blank" rel="noopener noreferrer">
         {{ guide.source_platform || '攻略原文' }}<ArrowUpRight/>
       </a>

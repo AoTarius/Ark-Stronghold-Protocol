@@ -49,7 +49,7 @@ Ark-Stronghold-Protocol/
 
 | 文件 | 职责 |
 |---|---|
-| [catalog.navigation.ts](frontend/src/features/catalog/catalog.navigation.ts) | 导航名称、图标、列表路径、外援子路径和匹配规则 |
+| [router/routes.ts](frontend/src/router/routes.ts) | 定义命名路由及导航元信息，生成顶部导航和干员子标签，向图鉴传入类别、标题和条目 ID |
 | [CatalogPage.vue](frontend/src/features/catalog/CatalogPage.vue) | 加载和刷新图鉴，处理失败重试、页面切换与各类卡片的筛选状态 |
 | [OperatorBook.vue](frontend/src/features/catalog/OperatorBook.vue) | 局内干员和外援的专用筛选、列表、详情及关联玩法 |
 | [CatalogList.vue](frontend/src/features/catalog/CatalogList.vue)、[CatalogCard.vue](frontend/src/features/catalog/CatalogCard.vue) | 装备、策略和盟约共用的分组、搜索与卡片 |
@@ -73,7 +73,7 @@ Ark-Stronghold-Protocol/
 
 以下是建议的拆分时机，目录树仍以上方现状为准。
 
-- **再增加图鉴时**，先在 `catalog.navigation.ts` 添加导航入口，在 `router/routes.ts` 注册页面路由，在 `catalog.types.ts` 和 `catalog.ts` 补充类型与字段映射。符合现有卡片结构时直接复用列表和详情组件。同步补齐后端查询、直达路由和测试。仅两端都使用的类型和样式进入 `shared/`。
+- **再增加图鉴时**，先在 `router/routes.ts` 注册命名路由并配置标题和图标，在 `catalog.types.ts` 和 `catalog.ts` 补充类型与字段映射。符合现有卡片结构时直接复用列表和详情组件。同步补齐后端查询、直达路由和测试。仅两端都使用的类型和样式进入 `shared/`。
 - **增加后端查询时**，可先把 `operators.py` 中的图鉴查询移到 `services/catalog.py`，保留现有公开路径和响应字段。若图鉴数据增长导致首次加载或焦点刷新变慢，再按类别拆接口，保留盟约到干员的关联查询。
 - **修改管理端时**，玩法相关组件可随功能变更归入 `admin/src/features/builds/`。当前基础数据编辑、校验与发布集中在 [management.py](backend/app/api/admin/management.py)，若其他入口也需要发布逻辑，可沿用玩法交换的做法提取服务。
 

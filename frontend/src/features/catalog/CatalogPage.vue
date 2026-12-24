@@ -7,28 +7,29 @@ import OperatorBook from './OperatorBook.vue'
 import CatalogList from './CatalogList.vue'
 import CatalogDetail from './CatalogDetail.vue'
 import { catalogCards } from './catalog'
-import { books, matchBook, operatorBook } from './catalog.navigation'
+import { operatorTabs, routes } from '../../router/routes'
 import type { Directory } from './catalog.types'
 import './catalog.css'
 
-const props=defineProps<{path:string}>()
+const props=defineProps<{ category: string; title: string; id?: string }>()
 const planner = usePlannerStore()
 const visible = ref(false)
 const data=ref<Directory>()
 const failed=ref(false)
 
-const book=computed(()=>matchBook(props.path))
-const base=computed(()=>book.value?.path ?? '')
-const savedFilters=reactive(Object.fromEntries(books.map(b=>[b.path,{group:'',search:''}])))
-const cards=computed(()=>data.value ? catalogCards(base.value,data.value) : [])
-const entry=computed(()=>cards.value.find(c=>base.value+'/'+c.id===props.path))
+const isOperator = computed(() => operatorTabs.some(tab => tab.name === props.category))
+const savedFilters = reactive(Object.fromEntries(
+  routes.filter(route => route.meta?.catalog).map(route => [route.name, { group: '', search: '' }])
+))
+const cards = computed(() => data.value ? catalogCards(props.category, data.value) : [])
+const entry = computed(() => cards.value.find(card => String(card.id) === props.id))
 watch([entry, visible], ([item, shown]) => {
-  if (shown && item) document.title = item.name + ' · ' + book.value?.name
+  if (shown && item) document.title = item.name + ' · ' + props.title
 })
 
 let loading=false
 async function load() {
-  if (loading || !props.path) return
+  if (loading) return
   loading=true
   failed.value=false
   try {data.value=await api('operators')}
@@ -38,11 +39,11 @@ async function load() {
 onActivated(async () => {
   visible.value = true
   window.addEventListener('focus', load)
-  const path = props.path
+  const { category, id } = props
   const scroll = !data.value && savedScroll()
   await Promise.all([load(), planner.restoreCatalogBans(savedPlanner()?.bans)])
   await nextTick()
-  if (scroll && visible.value && props.path === path) window.scrollTo(scroll)
+  if (scroll && visible.value && props.category === category && props.id === id) window.scrollTo(scroll)
 })
 onDeactivated(() => {
   visible.value = false
@@ -53,15 +54,16 @@ onDeactivated(() => {
 <template>
 <main class="wrap book">
   <div v-if="failed" class="empty" role="alert">图鉴加载失败<button @click="load">重试</button></div>
-  <div v-else-if="!data" class="empty" role="status">正在加载{{book?.name||operatorBook.name}}…</div>
+  <div v-else-if="!data" class="empty" role="status">正在加载{{title}}…</div>
   <template v-else>
-    <!-- 跨图鉴保留普通／精锐开关，筛选条件由干员页按路径重置。 -->
-    <OperatorBook :visible="visible" :path="path" :data="data" @back="returnFromDetail($event)" />
-    <template v-if="book && book!==operatorBook">
-      <CatalogDetail v-if="path!==base" :base="base" :title="book.name" :entry="entry"
-        :operators="data.operators" @back="returnFromDetail(base)" />
-      <CatalogList v-else :base="base" :title="book.name" :cards="cards"
-        v-model:filters="savedFilters[base]" />
+    <!-- 跨图鉴保留普通／精锐开关，筛选条件由干员页按类别重置。 -->
+    <OperatorBook :visible="visible" :active="isOperator" :category="category" :id="id" :title="title"
+      :data="data" @back="returnFromDetail(category)" />
+    <template v-if="!isOperator">
+      <CatalogDetail v-if="id" :category="category" :title="title" :entry="entry"
+        :operators="data.operators" @back="returnFromDetail(category)" />
+      <CatalogList v-else :category="category" :title="title" :cards="cards"
+        v-model:filters="savedFilters[category]" />
     </template>
   </template>
 </main>

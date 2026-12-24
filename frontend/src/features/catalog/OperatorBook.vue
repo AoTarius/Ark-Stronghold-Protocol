@@ -1,26 +1,26 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { ArrowLeft, ArrowUpRight, Ban, BookOpen, ChevronRight, Layers, RotateCcw, Search, Shield, Swords, X } from 'lucide-vue-next'
-import { assistPath, operatorBook, operatorTabs } from './catalog.navigation'
+import { operatorTabs } from '../../router/routes'
 import { roman } from './catalog'
 import type { Directory, Operator } from './catalog.types'
 
-import { previousPath } from '../../router'
+import { previousRoute } from '../../router'
 import { usePlannerStore } from '../planner/planner.store'
 
 const planner = usePlannerStore()
-const props=defineProps<{path:string; data:Directory; visible:boolean}>()
-const emit=defineEmits<{back:[path:string]}>()
-const fromCovenant=computed(()=>props.path.startsWith(operatorBook.path+'/') && previousPath()?.startsWith('/covenants/'))
+const props = defineProps<{
+  category: string; id?: string; title: string
+  data: Directory; visible: boolean; active: boolean
+}>()
+const emit = defineEmits<{ back: [] }>()
 const compact=window.innerWidth<=940
 const search=ref(''), profession=ref(''), trait=ref(''), tier=ref(0)
 const picked=ref<number[]>([]), all=ref(false), elite=ref(false), hideBanned=ref(false)
-const assist=computed(()=>props.path.startsWith(assistPath))
-const base=computed(()=>assist.value ? assistPath : operatorBook.path)
-const active=computed(()=>props.path===operatorBook.path || props.path.startsWith(operatorBook.path+'/'))
-const detail=computed(()=>props.path!==base.value)
-const pool=computed(()=> (assist.value?props.data.assists:props.data.operators))
-const current=computed(()=>!active.value ? undefined : pool.value.find(o=>base.value+'/'+o.id===props.path))
+const assist = computed(() => props.category === 'assists')
+const pool = computed(() => assist.value ? props.data.assists : props.data.operators)
+const current = computed(() => props.active && props.id
+  ? pool.value.find(op => String(op.id) === props.id) : undefined)
 const covenants=computed(()=>new Map(props.data.covenants.map(c=>[c.id,c])))
 const traits=computed(()=>[...new Set(props.data.operators.map(o=>o.trait_type))])
 const professions=computed(()=>[...new Set(pool.value.map(o=>o.profession))])
@@ -47,22 +47,17 @@ function reset() {
 }
 function limited(o:Operator) { return !assist.value && planner.restricted.has(o.id) }
 watch([current, () => props.visible], ([op, shown]) => {
-  if (shown && op) document.title = op.name + ' · ' + operatorBook.name
+  if (shown && op) document.title = op.name + ' · ' + props.title
 }, { immediate: true })
 // 仅切换图鉴或干员类别时清空筛选。
-let lastScope=base.value
-watch(()=>props.path,path=>{
-  if (!path) return
-  if (!active.value || lastScope!==base.value) reset()
-  lastScope=base.value
-})
+watch(() => props.category, reset)
 </script>
 
 <template>
 <template v-if="active">
-  <template v-if="detail">
+  <template v-if="id">
     <div class="return">
-      <button @click="emit('back',base)"><ArrowLeft/>返回{{fromCovenant?'盟约详情':operatorBook.name}}</button>
+      <button @click="emit('back')"><ArrowLeft/>返回{{previousRoute()?.name === 'covenants' ? '盟约详情' : title}}</button>
       <a v-if="current?.source_url" :href="current.source_url" target="_blank" rel="noopener noreferrer">PRTS 资料<ArrowUpRight/></a>
     </div>
     <div v-if="!current" class="empty">未找到该干员，可能已停用或外援资格发生变化。</div>
@@ -105,7 +100,7 @@ watch(()=>props.path,path=>{
         <article>
           <h2><Layers/>关联玩法 <span class="badge">{{related.length}}</span></h2>
           <p v-if="!related.length" class="muted">暂无关联玩法</p>
-          <RouterLink v-for="b in related" :key="b.id" class="related" :to="'/builds/'+b.id">
+          <RouterLink v-for="b in related" :key="b.id" class="related" :to="{ name: 'build', params: { id: b.id } }">
             {{b.name}}<ChevronRight/>
           </RouterLink>
         </article>
@@ -114,11 +109,11 @@ watch(()=>props.path,path=>{
   </template>
   <template v-else>
     <div class="intro">
-      <h1>{{operatorBook.name}}</h1>
+      <h1>{{title}}</h1>
       <div class="switch">
-        <RouterLink v-for="(n,path) in operatorTabs" :key="path"
-          :to="path" :aria-current="base===path?'page':undefined">
-          {{n}} <small>{{path===operatorBook.path?data.operators.length:data.assists.length}}</small>
+        <RouterLink v-for="tab in operatorTabs" :key="tab.name"
+          :to="{ name: tab.name }" :aria-current="category===tab.name?'page':undefined">
+          {{ tab.title }} <small>{{tab.name==='operators'?data.operators.length:data.assists.length}}</small>
         </RouterLink>
       </div>
       <label class="lookup"><Search/><input type="search" v-model="search" aria-label="搜索干员"
@@ -178,7 +173,7 @@ watch(()=>props.path,path=>{
         </div>
         <div v-if="!available.length" class="empty">没有符合条件的干员<button @click="reset">重置筛选</button></div>
         <div class="roster" :class="{assists:assist}">
-          <RouterLink v-for="o in available" :key="base+o.id" :to="base+'/'+o.id" class="card"
+          <RouterLink v-for="o in available" :key="category+o.id" :to="{ name: category, params: { id: o.id } }" class="card"
             :class="{limited:limited(o)}">
             <div class="portrait">
               <img :src="'/assets/'+o.icon_path" loading="lazy" alt="">

@@ -17,7 +17,7 @@ const emit = defineEmits<{ retry: [] }>()
 const list = ref<HTMLElement>()
 
 function focusBuild(id: number) {
-  list.value?.querySelector<HTMLElement>(`a[href="/builds/${id}"]`)?.focus({ preventScroll: true })
+  list.value?.querySelector<HTMLElement>(`[data-build-id="${id}"]`)?.focus({ preventScroll: true })
 }
 defineExpose({ focusBuild })
 </script>

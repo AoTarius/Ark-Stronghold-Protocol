@@ -1,6 +1,5 @@
 import { createRouter, createWebHistory, onBeforeRouteLeave } from 'vue-router'
 import { routes } from './routes'
-import { matchBook } from '../features/catalog/catalog.navigation'
 import type { PlannerSnapshot } from '../features/planner/planner.types'
 
 type PlannerHistory = PlannerSnapshot & { id?: number; y: number }
@@ -44,16 +43,15 @@ router.afterEach((to, _from, failure) => {
   if (failure) return
   // 仅原列表历史项保留返回位置。从导航栏重新进入推荐页时从顶部开始。
   if (pending && !savedPlanner()) savePlanner({ ...pending, id: undefined, y: 0 })
-  const book = matchBook(to.path)
-  document.title = book ? book.name + ' · 卫戍协议' : pageTitle
+  document.title = to.meta.catalog ? to.meta.title + ' · 卫戍协议' : pageTitle
 })
 
-export function previousPath() {
+export function previousRoute() {
   const back = history.state?.back
-  return typeof back === 'string' ? router.resolve(back).path : undefined
+  return typeof back === 'string' ? router.resolve(back) : undefined
 }
 
 export function returnFromDetail(fallback: string) {
-  if (previousPath()) router.back()
-  else router.replace(fallback)
+  if (previousRoute()) router.back()
+  else router.replace({ name: fallback })
 }

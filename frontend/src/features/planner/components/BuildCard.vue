@@ -7,7 +7,7 @@ defineProps<{ build: BuildSummary }>()
 
 <template>
   <article class="build">
-    <RouterLink class="build-toggle" :to="'/builds/'+build.id" :aria-label="build.name+' 查看详情'">
+    <RouterLink class="build-toggle" :to="{ name: 'build', params: { id: build.id } }" :data-build-id="build.id" :aria-label="build.name+' 查看详情'">
       <div class="build-heading">
         <strong>{{build.name}}</strong><span>查看详情<ChevronRight/></span>
       </div>

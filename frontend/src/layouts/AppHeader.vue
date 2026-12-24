@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { Crosshair, Settings2 } from 'lucide-vue-next'
+import { Settings2 } from 'lucide-vue-next'
 import HelpDialog from '../components/HelpDialog.vue'
 import ReleaseNotes from '../components/ReleaseNotes.vue'
-import { books } from '../features/catalog/catalog.navigation'
+import { navigation } from '../router/routes'
 
 const adminUrl = import.meta.env.DEV ? 'http://localhost:5174/admin/' : '/admin/'
 </script>
@@ -16,12 +16,9 @@ const adminUrl = import.meta.env.DEV ? 'http://localhost:5174/admin/' : '/admin/
       </svg><div>卫戍协议<small>STRONGHOLD PROTOCOL</small></div></div>
       <span class="divider"></span>
       <nav class="main-tabs" aria-label="玩家功能">
-        <RouterLink to="/" :aria-current="!$route.meta.catalog ? 'page' : undefined">
-          <Crosshair/>玩法推荐
-        </RouterLink>
-        <RouterLink v-for="book in books" :key="book.path" :to="book.path"
-          :aria-current="$route.path.startsWith(book.path) ? 'page' : undefined">
-          <component :is="book.icon"/>{{ book.name }}
+        <RouterLink v-for="item in navigation" :key="item.name" :to="{ name: item.name }"
+          :aria-current="($route.meta.navParent ?? $route.name) === item.name ? 'page' : undefined">
+          <component :is="item.icon"/>{{ item.title }}
         </RouterLink>
       </nav>
       <nav class="utilities" aria-label="辅助功能">
