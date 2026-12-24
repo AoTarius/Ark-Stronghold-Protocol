@@ -80,7 +80,7 @@ python3 dev.py
 | 后端 | `uv run --directory backend uvicorn app.main:app --reload` | http://127.0.0.1:8000/docs |
 | 爬虫 | `uv run --directory crawler python main.py --help` | [采集说明](./crawler/README.md) |
 
-运行 `npm run build` 对两个前端执行类型检查和生产构建。
+在根目录运行 `npm run test:frontend` 执行推荐模块的单元测试。测试使用 Node.js 内置测试工具和模拟请求，无需启动后端或准备数据库。运行 `npm run build` 对两个前端执行类型检查和生产构建。
 
 首次建库时，先按[采集说明](./crawler/README.md)生成规程快照、全量干员快照和图标，再运行 `uv run --directory backend python init_db.py`。脚本会创建 `data/database/stronghold.db`，已有数据库不会被覆盖。数据库、采集快照和图标均由 Git 忽略。
 

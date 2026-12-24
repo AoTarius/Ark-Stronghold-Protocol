@@ -22,6 +22,21 @@ export interface BannedGroup {
   operators: Item[]
 }
 
+export interface PlannerOptions {
+  covenants: Item[]
+  strategies: Item[]
+}
+
+export interface PlannerPayload {
+  banned_covenants: number[]
+  preferred_covenants: number[]
+  disliked_covenants: number[]
+  preferred_strategies: number[]
+  disliked_strategies: number[]
+}
+
+export type BuildSort = 'recommended' | 'updated' | 'name'
+
 export interface PlannerResult {
   groups: BannedGroup[]
   banned_count: number
@@ -39,7 +54,7 @@ export interface PlannerSnapshot {
   mode: PreferenceMode
   search: string
   buildSearch: string
-  sort: string
+  sort: BuildSort
   showBans: boolean
   expanded: boolean
 }

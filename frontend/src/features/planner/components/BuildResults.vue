@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { Crosshair, Search } from 'lucide-vue-next'
 import BuildCard from './BuildCard.vue'
-import type { BuildSummary } from '../types'
+import type { BuildSort, BuildSummary } from '../types'
 
 defineProps<{
   sortedBuilds: BuildSummary[]
@@ -12,7 +12,7 @@ defineProps<{
   error: string
 }>()
 const buildSearch = defineModel<string>('buildSearch', { required: true })
-const sort = defineModel<string>('sort', { required: true })
+const sort = defineModel<BuildSort>('sort', { required: true })
 const emit = defineEmits<{ open: [event: MouseEvent, id: number]; retry: [] }>()
 const list = ref<HTMLElement>()
 

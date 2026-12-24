@@ -105,7 +105,13 @@ Ark-Stronghold-Protocol/
 
 ### 先筛选，再排序
 
-[PlannerPage.vue](frontend/src/features/planner/PlannerPage.vue) 负责推荐请求、偏好、搜索和排序，组合 Ban 位选择器、被禁干员列表、偏好面板和推荐结果。切换页面时保留推荐页实例，由 App.vue 保存浏览器历史和滚动位置。刷新后，推荐页从历史快照恢复筛选条件，并向图鉴提供被禁干员 ID。
+[PlannerPage.vue](frontend/src/features/planner/PlannerPage.vue) 组合 Ban 位选择器、被禁干员列表、偏好面板和推荐结果。切换页面时保留推荐页实例，由 App.vue 保存浏览器历史和滚动位置。刷新后，推荐页从历史快照恢复筛选条件，并向图鉴提供被禁干员 ID。
+
+- [usePlannerFilters.ts](frontend/src/features/planner/composables/usePlannerFilters.ts) 管理 Ban 位和互斥偏好，生成推荐请求参数。
+- [usePlannerResults.ts](frontend/src/features/planner/composables/usePlannerResults.ts) 通过 [planner.api.ts](frontend/src/features/planner/planner.api.ts) 加载选项和推荐结果，按请求序号忽略过期响应，并汇总去重后的被禁干员 ID。
+- [useBuildSearch.ts](frontend/src/features/planner/composables/useBuildSearch.ts) 在本地按玩法名称搜索、按更新时间或名称排序，保留后端返回的原始推荐顺序。
+
+在仓库根目录运行 `npm run test:frontend` 可验证上述逻辑，测试用例见 [frontend/tests](frontend/tests/)。
 
 [BuildCard.vue](frontend/src/features/planner/components/BuildCard.vue) 接收单条[玩法摘要](frontend/src/features/planner/types.ts)，展示阵容和攻略来源。点击详情链接时，卡片把鼠标事件和玩法 ID 交给 App.vue 处理，以保留新标签页打开和返回列表时的焦点恢复行为。
 

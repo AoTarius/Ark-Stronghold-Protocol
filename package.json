@@ -11,6 +11,7 @@
     "dev:admin": "npm run dev -w admin",
     "build": "npm run check:styles && npm run build --workspaces --if-present",
     "start": "npm run build && uv run --directory backend uvicorn app.main:app --host 127.0.0.1 --port 8000",
+    "test:frontend": "npm test -w frontend",
     "check:styles": "node scripts/check-styles.mjs",
     "builds:export": "uv run --project backend python backend/builds.py export",
     "builds:check": "uv run --project backend python backend/builds.py check",

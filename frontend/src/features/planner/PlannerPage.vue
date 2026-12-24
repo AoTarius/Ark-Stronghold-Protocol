@@ -1,104 +1,39 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
-import { api, type Item } from '@ark/shared'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import BanSelector from './components/BanSelector.vue'
 import BannedOperators from './components/BannedOperators.vue'
 import PreferencePanel from './components/PreferencePanel.vue'
 import BuildResults from './components/BuildResults.vue'
-import type { PlannerSnapshot, PlannerResult, Preferences, PreferenceMode, PreferenceTab } from './types'
+import type { PlannerSnapshot } from './types'
+import { usePlannerFilters } from './composables/usePlannerFilters'
+import { usePlannerResults } from './composables/usePlannerResults'
+import { useBuildSearch } from './composables/useBuildSearch'
 
 const props = defineProps<{ active: boolean }>()
 const emit = defineEmits<{ open: [event: MouseEvent, id: number]; restricted: [ids: Set<number>] }>()
 const bans = defineModel<number[]>('bans', { required: true })
 const results = ref<InstanceType<typeof BuildResults>>()
-const covenants = ref<Item[]>([])
-const strategies = ref<Item[]>([])
-const core = computed(() => covenants.value.filter(item => item.type === 'core'))
-const prefs = reactive<Preferences>({ covenants: { yes: [], no: [] }, strategies: { yes: [], no: [] } })
-const tab = ref<PreferenceTab>('covenants')
-const mode = ref<PreferenceMode>('yes')
-const search = ref('')
-const error = ref('')
-const ready = ref(false)
-const busy = ref(false)
 const showBans = ref(false)
 const expanded = ref(false)
-const sort = ref('recommended')
-const buildSearch = ref('')
-const result = ref<PlannerResult>({ groups: [], banned_count: 0, builds: [] })
+const search = ref('')
+const { prefs, tab, mode, payload, ban, prefer, resetFilters } = usePlannerFilters(bans)
+const { covenants, strategies, result, restricted, ready, busy, error, load, update } = usePlannerResults(payload)
+const { buildSearch, sort, sortedBuilds } = useBuildSearch(computed(() => result.value.builds))
 
-const sortedBuilds = computed(() => {
-  const query = buildSearch.value.trim().toLowerCase()
-  const builds = query ? result.value.builds.filter(b => b.name.toLowerCase().includes(query)) : result.value.builds
-  if (sort.value === 'updated') return [...builds].sort((a, b) => b.updated_at.localeCompare(a.updated_at))
-  if (sort.value === 'name') return [...builds].sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'))
-  return builds
-})
+const core = computed(() => covenants.value.filter(item => item.type === 'core'))
 const groups = computed(() => [
   { label: '核心盟约', items: core.value.filter(x => x.is_bannable) },
   { label: '附加盟约', items: covenants.value.filter(x => x.type === 'secondary' && x.is_bannable) }
 ])
-const payload = computed(() => ({
-  banned_covenants: bans.value,
-  preferred_covenants: prefs.covenants.yes,
-  disliked_covenants: prefs.covenants.no,
-  preferred_strategies: prefs.strategies.yes,
-  disliked_strategies: prefs.strategies.no
-}))
 
-function toggle(list: number[], id: number) {
-  return list.includes(id) ? list.filter(item => item !== id) : [...list, id]
-}
-function ban(id: number) {
-  prefs.covenants.yes = prefs.covenants.yes.filter(item => item !== id)
-  prefs.covenants.no = prefs.covenants.no.filter(item => item !== id)
-  bans.value = toggle(bans.value, id)
-}
-function prefer(id: number) {
-  const selection = prefs[tab.value]
-  const opposite = mode.value === 'yes' ? 'no' : 'yes'
-  selection[opposite] = selection[opposite].filter(item => item !== id)
-  selection[mode.value] = toggle(selection[mode.value], id)
-}
 function reset() {
-  bans.value = []
-  prefs.covenants = { yes: [], no: [] }
-  prefs.strategies = { yes: [], no: [] }
-  mode.value = 'yes'
-  tab.value = 'covenants'
+  resetFilters()
   search.value = ''
   buildSearch.value = ''
   sort.value = 'recommended'
 }
 
-// 快速切换 Ban 位时，只有最后一次请求可以更新列表和图鉴标记。
-let revision = 0
-async function update() {
-  const request = ++revision
-  busy.value = true
-  try {
-    const data: PlannerResult = await api('planner/recommend', payload.value)
-    if (request !== revision) return
-    result.value = data
-    error.value = ''
-    emit('restricted', new Set(data.groups.flatMap(group => group.operators.map(op => op.id))))
-  } catch (e) {
-    if (request === revision) error.value = (e as Error).message
-  } finally {
-    if (request === revision) busy.value = false
-  }
-}
-async function load() {
-  try {
-    const data = await api('planner/options')
-    covenants.value = data.covenants
-    strategies.value = data.strategies
-    ready.value = true
-    await update()
-  } catch {
-    error.value = '无法连接后端，请检查服务后重试'
-  }
-}
+watch(restricted, ids => emit('restricted', ids))
 watch(payload, () => {
   if (ready.value && props.active) update()
 })
