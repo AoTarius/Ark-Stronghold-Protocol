@@ -105,7 +105,9 @@ Ark-Stronghold-Protocol/
 
 ### 先筛选，再排序
 
-推荐列表由 App.vue 负责搜索和排序。[BuildCard.vue](frontend/src/features/planner/components/BuildCard.vue) 接收单条[玩法摘要](frontend/src/features/planner/types.ts)，展示阵容和攻略来源。点击详情链接时，卡片把鼠标事件和玩法 ID 交给 App.vue 处理，以保留新标签页打开和返回列表时的焦点恢复行为。
+[PlannerPage.vue](frontend/src/features/planner/PlannerPage.vue) 负责推荐请求、偏好、搜索和排序，组合 Ban 位选择器、被禁干员列表、偏好面板和推荐结果。切换页面时保留推荐页实例，由 App.vue 保存浏览器历史和滚动位置。刷新后，推荐页从历史快照恢复筛选条件，并向图鉴提供被禁干员 ID。
+
+[BuildCard.vue](frontend/src/features/planner/components/BuildCard.vue) 接收单条[玩法摘要](frontend/src/features/planner/types.ts)，展示阵容和攻略来源。点击详情链接时，卡片把鼠标事件和玩法 ID 交给 App.vue 处理，以保留新标签页打开和返回列表时的焦点恢复行为。
 
 1. Ban 位选择器只列出已启用且允许被禁用的盟约（`is_enabled = 1` 且 `is_bannable = 1`）。后端按相同条件校验输入。不能被 Ban 的盟约仍参与干员归属判定。
 2. 从已启用的干员中，根据当局 Ban 位和 `operator_covenants` 推算可用干员池。干员表不保存单独的 Ban 规则或当局禁用状态。

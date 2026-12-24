@@ -16,3 +16,30 @@ export interface BuildSummary {
   assist_operators: Item[]
   recommended_strategies: Item[]
 }
+
+export interface BannedGroup {
+  covenant: Item
+  operators: Item[]
+}
+
+export interface PlannerResult {
+  groups: BannedGroup[]
+  banned_count: number
+  builds: BuildSummary[]
+}
+
+export type PreferenceTab = 'covenants' | 'strategies'
+export type PreferenceMode = 'yes' | 'no'
+export type Preferences = Record<PreferenceTab, Record<PreferenceMode, number[]>>
+
+export interface PlannerSnapshot {
+  bans: number[]
+  prefs: Preferences
+  tab: PreferenceTab
+  mode: PreferenceMode
+  search: string
+  buildSearch: string
+  sort: string
+  showBans: boolean
+  expanded: boolean
+}
